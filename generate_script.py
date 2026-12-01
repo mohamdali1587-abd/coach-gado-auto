@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Step 1: write the video script with the free Gemini API.
 
-Output: output/script.json with the narration, the Pexels search words for
+Output: output/script.json with the narration, the stock-footage search words for
 each scene, the YouTube metadata and the thumbnail text.
 
 The channel is faceless, English, home fat-loss workouts. The prompt forbids

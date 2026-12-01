@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import build_video
 import common
+import fetch_media
 import generate_script
 import thumbnail
 import tts
@@ -125,29 +126,98 @@ class VideoTests(unittest.TestCase):
 
 
 class MediaTests(unittest.TestCase):
-    def test_pick_best_file_prefers_big_enough(self):
-        import fetch_media
+    SAMPLE_HIT = {
+        "id": 125,
+        "pageURL": "https://pixabay.com/videos/id-125/",
+        "tags": "flowers, yellow",
+        "duration": 12,
+        "user": "Coverr-Free-Footage",
+        "videos": {
+            "large": {"url": "https://cdn.pixabay.com/video/large.mp4", "width": 1920, "height": 1080, "size": 6615235},
+            "medium": {"url": "https://cdn.pixabay.com/video/medium.mp4", "width": 1280, "height": 720, "size": 3562083},
+            "small": {"url": "https://cdn.pixabay.com/video/small.mp4", "width": 640, "height": 360, "size": 1030736},
+            "tiny": {"url": "https://cdn.pixabay.com/video/tiny.mp4", "width": 480, "height": 270, "size": 426799},
+        },
+    }
+    PORTRAIT_HIT = {
+        "id": 999,
+        "pageURL": "https://pixabay.com/videos/id-999/",
+        "user": "someone",
+        "videos": {
+            "large": {"url": "https://cdn.pixabay.com/video/portrait.mp4", "width": 1080, "height": 1920, "size": 5000000},
+        },
+    }
 
-        files = [
-            {"link": "small", "width": 640, "height": 360},
-            {"link": "hd", "width": 1920, "height": 1080},
-            {"link": "4k", "width": 3840, "height": 2160},
-        ]
-        self.assertEqual(fetch_media.pick_best_file(files, want_portrait=False)["link"], "hd")
+    def test_hit_files_flattens_every_quality(self):
+        files = fetch_media.hit_files(self.SAMPLE_HIT)
+        self.assertEqual([f["quality"] for f in files], ["large", "medium", "small", "tiny"])
+        self.assertEqual(files[0]["width"], 1920)
+
+    def test_hit_files_handles_missing_videos(self):
+        self.assertEqual(fetch_media.hit_files({"id": 1}), [])
+
+    def test_pick_best_file_takes_smallest_big_enough(self):
+        best = fetch_media.pick_best_file(fetch_media.hit_files(self.SAMPLE_HIT), want_portrait=False)
+        self.assertEqual(best["quality"], "large")
 
     def test_pick_best_file_portrait(self):
-        import fetch_media
-
-        files = [
-            {"link": "land", "width": 1920, "height": 1080},
-            {"link": "port", "width": 1080, "height": 1920},
-        ]
-        self.assertEqual(fetch_media.pick_best_file(files, want_portrait=True)["link"], "port")
+        best = fetch_media.pick_best_file(fetch_media.hit_files(self.PORTRAIT_HIT), want_portrait=True)
+        self.assertEqual(best["height"], 1920)
+        # a landscape clip is still usable as a fallback for a 9:16 build
+        self.assertIsNotNone(fetch_media.pick_best_file(fetch_media.hit_files(self.SAMPLE_HIT), want_portrait=True))
 
     def test_pick_best_file_empty(self):
-        import fetch_media
-
         self.assertIsNone(fetch_media.pick_best_file([], want_portrait=True))
+
+    def test_rank_hits_prefers_vertical_for_portrait(self):
+        ranked = fetch_media.rank_hits([self.SAMPLE_HIT, self.PORTRAIT_HIT], want_portrait=True)
+        self.assertEqual(ranked[0]["id"], self.PORTRAIT_HIT["id"])
+        self.assertEqual(len(ranked), 2)
+
+    def test_rank_hits_keeps_order_for_landscape(self):
+        ranked = fetch_media.rank_hits([self.SAMPLE_HIT, self.PORTRAIT_HIT], want_portrait=False)
+        self.assertEqual(ranked[0]["id"], self.SAMPLE_HIT["id"])
+
+    def test_search_sends_key_and_parses_hits(self):
+        from unittest import mock
+
+        captured = {}
+
+        class FakeResponse:
+            status_code = 200
+            text = ""
+
+            def json(self_inner):
+                return {"totalHits": 1, "hits": [MediaTests.SAMPLE_HIT]}
+
+        def fake_get(url, params=None, timeout=None, **kwargs):
+            captured["url"] = url
+            captured["params"] = params
+            return FakeResponse()
+
+        with mock.patch.object(fetch_media.requests, "get", side_effect=fake_get):
+            hits = fetch_media.search("home workout", "KEY123")
+
+        self.assertEqual(captured["url"], "https://pixabay.com/api/videos/")
+        self.assertEqual(captured["params"]["key"], "KEY123")
+        self.assertEqual(captured["params"]["q"], "home workout")
+        self.assertEqual(captured["params"]["safesearch"], "true")
+        self.assertEqual(captured["params"]["per_page"], fetch_media.PER_PAGE)
+        self.assertEqual(len(hits), 1)
+
+    def test_search_rejects_bad_key(self):
+        from unittest import mock
+
+        class FakeResponse:
+            status_code = 400
+            text = "Invalid or missing API key"
+
+            def json(self_inner):
+                return {}
+
+        with mock.patch.object(fetch_media.requests, "get", return_value=FakeResponse()):
+            with self.assertRaises(SystemExit):
+                fetch_media.search("x", "bad")
 
 
 class ThumbnailTests(unittest.TestCase):

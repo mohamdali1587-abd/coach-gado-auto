@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""Step 3: download free stock clips from Pexels for each scene.
+"""Step 3: download free stock clips from Pixabay for each scene.
 
 One clip per scene, named media/scene_01.mp4 and so on. A manifest keeps the
-source page and the photographer so the credit is never lost. Free Pexels API
-key, 200 requests an hour on the free tier, and the pipeline uses about one
-request per scene.
+source page, the author and the licence trail, and media/credits.txt is a
+plain-text list you can copy into a description if you want to credit Pixabay.
+
+Pixabay allows 100 requests per minute on the free key and asks that results
+show where the footage comes from, so the manifest and the credits file are
+written on every run.
 
 Usage:
-    python fetch_media.py                       # needs PEXELS_API_KEY
-    python fetch_media.py --offline             # generated test clips, no key
+    python fetch_media.py                        # needs PIXABAY_API_KEY
+    python fetch_media.py --offline              # generated test clips, no key
     python fetch_media.py --orientation portrait
 """
 from __future__ import annotations
@@ -21,9 +24,32 @@ import requests
 
 import common
 
-SEARCH_URL = "https://api.pexels.com/videos/search"
-FALLBACK_QUERY = "home workout bodyweight"
+SEARCH_URL = "https://pixabay.com/api/videos/"
+FALLBACK_QUERY = "home workout"
 MAX_BYTES = 60 * 1024 * 1024
+PER_PAGE = 15
+CREDITS_PATH = common.MEDIA_DIR / "credits.txt"
+QUALITIES = ("large", "medium", "small", "tiny")
+
+
+def hit_files(hit: dict) -> list[dict]:
+    """Flatten the videos dict of one Pixabay hit into a list of files."""
+    files = []
+    for quality in QUALITIES:
+        item = (hit.get("videos") or {}).get(quality) or {}
+        url = item.get("url")
+        if not url:
+            continue
+        files.append(
+            {
+                "link": url,
+                "width": int(item.get("width") or 0),
+                "height": int(item.get("height") or 0),
+                "size": int(item.get("size") or 0),
+                "quality": quality,
+            }
+        )
+    return files
 
 
 def pick_best_file(files: list[dict], want_portrait: bool, min_w: int = 1080, min_h: int = 1080) -> dict | None:
@@ -48,24 +74,55 @@ def pick_best_file(files: list[dict], want_portrait: bool, min_w: int = 1080, mi
         width, height = int(item.get("width") or 0), int(item.get("height") or 0)
         pixels = width * height
         big_enough = width >= min_w and height >= min_h
-        # big enough first, smallest of those; otherwise the largest available
         return (0 if big_enough else 1, pixels if big_enough else -pixels)
 
     return sorted(usable, key=score)[0]
 
 
-def search(query: str, api_key: str, orientation: str, per_page: int = 8) -> list[dict]:
+def is_portrait(hit: dict) -> bool:
+    best = pick_best_file(hit_files(hit), want_portrait=False)
+    if not best:
+        return False
+    return int(best["height"]) > int(best["width"])
+
+
+def rank_hits(hits: list[dict], want_portrait: bool) -> list[dict]:
+    """Vertical clips first when we are building a 9:16 video.
+
+    Pixabay has no orientation filter on the video endpoint, so the preference
+    is applied here and any clip is still allowed as a fallback, because the
+    builder crops to the canvas anyway.
+    """
+    if not want_portrait:
+        return list(hits)
+    vertical = [hit for hit in hits if is_portrait(hit)]
+    landscape = [hit for hit in hits if not is_portrait(hit)]
+    return vertical + landscape
+
+
+def search(query: str, api_key: str, per_page: int = PER_PAGE) -> list[dict]:
     response = requests.get(
         SEARCH_URL,
-        headers={"Authorization": api_key},
-        params={"query": query, "orientation": orientation, "size": "medium", "per_page": per_page},
+        params={
+            "key": api_key,
+            "q": query[:100],
+            "video_type": "all",
+            "safesearch": "true",
+            "order": "popular",
+            "per_page": max(3, min(int(per_page), 200)),
+            "page": 1,
+        },
         timeout=60,
     )
-    if response.status_code == 401:
-        raise SystemExit("Pexels rejected the key (401). Check PEXELS_API_KEY.")
+    if response.status_code == 400 and "key" in response.text.lower():
+        raise SystemExit(
+            "Pixabay rejected the key. Check PIXABAY_API_KEY (get one free at https://pixabay.com/api/docs/)."
+        )
+    if response.status_code == 429:
+        raise RuntimeError("Pixabay rate limit hit (100 requests per minute). Wait a minute and retry.")
     if response.status_code != 200:
-        raise RuntimeError(f"Pexels HTTP {response.status_code}: {response.text[:300]}")
-    return response.json().get("videos", [])
+        raise RuntimeError(f"Pixabay HTTP {response.status_code}: {response.text[:300]}")
+    return response.json().get("hits", [])
 
 
 def download(url: str, path, max_bytes: int = MAX_BYTES) -> None:
@@ -100,13 +157,23 @@ def offline_clip(path, seconds: float, width: int, height: int, index: int) -> N
     )
 
 
+def write_credits(clips: list[dict]) -> None:
+    lines = ["Stock footage from Pixabay (https://pixabay.com) — free for commercial use under the Pixabay Content License.", ""]
+    for clip in clips:
+        if clip.get("source") != "pixabay":
+            continue
+        lines.append(
+            f"Scene {clip['scene']:02d}: {clip.get('author') or 'Pixabay contributor'} — {clip.get('page') or 'https://pixabay.com/videos/'}"
+        )
+    CREDITS_PATH.write_text("\n".join(lines).strip() + "\n", encoding="utf-8")
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Fetch stock clips for each scene.")
+    parser = argparse.ArgumentParser(description="Fetch stock clips for each scene from Pixabay.")
     parser.add_argument("--script", default=str(common.SCRIPT_PATH))
     parser.add_argument("--orientation", default=common.get_env("MEDIA_ORIENTATION", "portrait"),
                         choices=["portrait", "landscape"])
     parser.add_argument("--offline", action="store_true", help="generate test clips instead of downloading")
-    parser.add_argument("--per-scene", type=int, default=1, help="clips per scene (default 1)")
     parser.add_argument("--width", type=int, default=1080)
     parser.add_argument("--height", type=int, default=1920)
     args = parser.parse_args()
@@ -119,16 +186,17 @@ def main() -> None:
         raise SystemExit("script has no scenes")
 
     common.ensure_dirs()
-    api_key = None if args.offline else common.get_env("PEXELS_API_KEY", required=True)
+    api_key = None if args.offline else common.get_env("PIXABAY_API_KEY", required=True)
+    want_portrait = args.orientation == "portrait"
 
-    manifest = {"orientation": args.orientation, "source": "pexels", "clips": []}
+    manifest = {"orientation": args.orientation, "source": "pixabay", "clips": []}
     total_words = sum(common.word_count(s.get("narration", "")) for s in scenes) or 1
 
     for index, scene in enumerate(scenes, start=1):
         share = common.word_count(scene.get("narration", "")) / total_words
         seconds = max(3.0, round(share * 62, 1))
         target = common.MEDIA_DIR / f"scene_{index:02d}.mp4"
-        query = (scene.get("visual") or FALLBACK_QUERY).strip()[:80]
+        query = (scene.get("visual") or FALLBACK_QUERY).strip()[:100]
 
         if args.offline:
             common.log(f"scene {index}: offline clip ({seconds}s)")
@@ -144,12 +212,12 @@ def main() -> None:
         entry = None
         for attempt_query in (query, FALLBACK_QUERY):
             try:
-                videos = search(attempt_query, api_key, args.orientation)
+                hits = rank_hits(search(attempt_query, api_key), want_portrait)
             except RuntimeError as exc:
                 common.warn(f"scene {index}: search failed ({exc})")
-                videos = []
-            for video in videos:
-                file_info = pick_best_file(video.get("video_files", []), args.orientation == "portrait")
+                hits = []
+            for hit in hits:
+                file_info = pick_best_file(hit_files(hit), want_portrait)
                 if not file_info:
                     continue
                 try:
@@ -161,12 +229,14 @@ def main() -> None:
                     "scene": index,
                     "path": target.name,
                     "query": attempt_query,
-                    "source": "pexels",
-                    "pexels_id": video.get("id"),
-                    "page": video.get("url"),
-                    "photographer": (video.get("user") or {}).get("name"),
+                    "source": "pixabay",
+                    "pixabay_id": hit.get("id"),
+                    "page": hit.get("pageURL"),
+                    "author": hit.get("user"),
+                    "duration": hit.get("duration"),
                     "width": file_info.get("width"),
                     "height": file_info.get("height"),
+                    "quality": file_info.get("quality"),
                 }
                 break
             if entry:
@@ -183,6 +253,7 @@ def main() -> None:
         time.sleep(1.2)
 
     common.save_json(common.MEDIA_MANIFEST, manifest)
+    write_credits(manifest["clips"])
     missing = [c["scene"] for c in manifest["clips"] if c.get("source") == "placeholder"]
     common.log(f"media ready: {len(manifest['clips'])} clips, placeholders: {missing or 'none'}")
     print(json.dumps({"clips": len(manifest["clips"]), "placeholders": missing}))

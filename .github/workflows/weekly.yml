@@ -60,13 +60,13 @@ jobs:
       - name: Check that the secrets exist
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           YOUTUBE_CLIENT_SECRET_B64: ${{ secrets.YOUTUBE_CLIENT_SECRET_B64 }}
           YOUTUBE_TOKEN_B64: ${{ secrets.YOUTUBE_TOKEN_B64 }}
         run: |
           missing=""
           if [ -z "$GEMINI_API_KEY" ]; then missing="$missing GEMINI_API_KEY"; fi
-          if [ -z "$PEXELS_API_KEY" ]; then missing="$missing PEXELS_API_KEY"; fi
+          if [ -z "$PIXABAY_API_KEY" ]; then missing="$missing PIXABAY_API_KEY"; fi
           if [ -z "$YOUTUBE_CLIENT_SECRET_B64" ]; then missing="$missing YOUTUBE_CLIENT_SECRET_B64"; fi
           if [ -z "$YOUTUBE_TOKEN_B64" ]; then missing="$missing YOUTUBE_TOKEN_B64"; fi
           if [ -n "$missing" ]; then
@@ -78,7 +78,7 @@ jobs:
       - name: Build and upload
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           YOUTUBE_CLIENT_SECRET_B64: ${{ secrets.YOUTUBE_CLIENT_SECRET_B64 }}
           YOUTUBE_TOKEN_B64: ${{ secrets.YOUTUBE_TOKEN_B64 }}
           TTS_VOICE: ${{ vars.TTS_VOICE || 'en-US-ChristopherNeural' }}

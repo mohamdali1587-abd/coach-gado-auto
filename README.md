@@ -4,7 +4,7 @@
 
 نظام كامل يبني فيديو إنقاص دهون بتمارين منزلية **بالإنجليزي** وينشره على يوتيوب،
 بدون تدخل منك بعد الإعداد الأول. يعمل على GitHub Actions بجدولة أسبوعية،
-وبكل الأدوات المجانية: Gemini، Pexels، edge-tts، YouTube Data API.
+وبكل الأدوات المجانية: Gemini، Pixabay، edge-tts، YouTube Data API.
 
 الفيديو يطلع **private** دايمًا. إنت اللي تراجعه وتغيّر الظهور لـ Public من YouTube Studio.
 
@@ -14,7 +14,7 @@
 | --- | --- | --- |
 | ١ | `generate_script.py` | سكربت إنجليزي (٤–٦ مشاهد) + عنوان + وصف + تاجات + نص الثامبنيل، عبر Gemini، ويستبعد أي موضوع اتعمل قبل كده من `history.json` |
 | ٢ | `tts.py` | تعليق صوتي إنجليزي (edge-tts) + ملف ترجمة SRT بتوقيت الكلمات نفسه |
-| ٣ | `fetch_media.py` | مقطع فيديو مجاني لكل مشهد من Pexels |
+| ٣ | `fetch_media.py` | مقطع فيديو مجاني لكل مشهد من Pixabay |
 | ٤ | `build_video.py` | فيديو ١٦:٩ (1920×1080) وفيديو ٩:١٦ (1080×1920) بترجمة محروقة |
 | ٥ | `thumbnail.py` | ثامبنيل 1280×720 بهوية القناة |
 | ٦ | `upload.py` | رفع على يوتيوب بحالة private + الثامبنيل + تسجيل الفيديو في `history.json` |
@@ -25,7 +25,7 @@
 
 1. **المستودع على GitHub** — لسه ما اتعملش. (اقتراحي: Private مش Public، عشان مفيش حاجة تتكشف بالغلط، وActions شغال مجانًا في الاتنين.)
 2. **مفتاح Gemini API** من [aistudio.google.com/apikey](https://aistudio.google.com/apikey) — مجاني.
-3. **مفتاح Pexels** من [pexels.com/api](https://www.pexels.com/api/) — مجاني.
+3. **مفتاح Pixabay** من [pixabay.com/api/docs](https://pixabay.com/api/docs/) — مجاني (لازم تعمل حساب وتطلب المفتاح من صفحة الـ API).
 4. **موافقة يوتيوب (OAuth)** مرة واحدة من جهازك:
    - اعمل مشروع في [console.cloud.google.com](https://console.cloud.google.com)
    - فعّل **YouTube Data API v3**
@@ -37,7 +37,7 @@
 | السر | إيه هو |
 | --- | --- |
 | `GEMINI_API_KEY` | مفتاح Gemini |
-| `PEXELS_API_KEY` | مفتاح Pexels |
+| `PIXABAY_API_KEY` | مفتاح Pixabay |
 | `YOUTUBE_CLIENT_SECRET_B64` | `base64 client_secret.json` |
 | `YOUTUBE_TOKEN_B64` | `base64 token.json` |
 
@@ -57,7 +57,7 @@ base64 -w 0 client_secret.json
 صفر. كل الخدمات ليها حد مجاني يكفي فيديو واحد في الأسبوع بمساحة كبيرة:
 
 - **Gemini free tier**: عشرات الطلبات في اليوم — الفيديو بياخد طلب واحد.
-- **Pexels**: ٢٠٠ طلب في الساعة — الفيديو بياخد ٤–٦.
+- **Pixabay**: ١٠٠ طلب في الدقيقة — الفيديو بياخد ٤–٦ طلبات بس.
 - **edge-tts**: مجاني بدون مفتاح.
 - **YouTube Data API**: ١٠٠٠٠ وحدة يوميًا، والرفع بيكلف ١٦٠٠ — أسبوعيًا رقم صغير جدًا.
 - **GitHub Actions**: مجاني للمستودعات العامة، و٢٠٠٠ دقيقة شهريًا للخاصة. التشغيلة ٥–١٠ دقايق.
@@ -74,7 +74,7 @@ python pipeline.py --offline
 
 # تشغيل حقيقي بدون رفع
 export GEMINI_API_KEY=...
-export PEXELS_API_KEY=...
+export PIXABAY_API_KEY=...
 python pipeline.py --no-upload
 
 # تشغيل حقيقي مع الرفع
@@ -106,7 +106,7 @@ python upload.py --dry-run          # بيطبع الطلب اللي هيتبع�
 ```
 generate_script.py   كتابة السكربت بـ Gemini + فحص الوعود الطبية ومنع التكرار
 tts.py               الصوت والترجمة بـ edge-tts
-fetch_media.py       مقاطع Pexels + manifest فيه المصدر والمصور
+fetch_media.py       مقاطع Pixabay + manifest وcredits.txt فيهم المصدر والاسم
 build_video.py       التركيب بـ MoviePy + حرق الترجمة بـ ffmpeg
 thumbnail.py         الثامبنيل بـ Pillow
 upload.py            الرفع على يوتيوب (Data API v3)
@@ -129,6 +129,7 @@ tests/               اختبارات سريعة من غير أي مفتاح
 - كل وصف فيه سطر إن ده معلومات عامة ومش نصيحة طبية.
 - كل مشهد فيه تنبيه «توقف لو حسّيت بألم».
 - مفيش وجوه ولا كلام منسوب لشخص حقيقي، فالقناة faceless بالكامل.
+- Pixabay بتطلب إنك تقول المصدر: `media/credits.txt` بيتكتب تلقائيًا وفيه اسم صاحب كل مقطع ورابط صفحته، وينفع تلزقه في الوصف لو حبيت.
 
 ## الاختبارات
 
@@ -137,7 +138,7 @@ python -m unittest discover -s tests -t . -v
 ```
 
 بتغطي: منع التكرار، فحص الوعود الطبية، بناء الترجمة، توزيع مدة المشاهد،
-اختيار ملف Pexels المناسب، وتجهيز بيانات الرفع.
+اختيار ملف Pixabay المناسب، وتجهيز بيانات الرفع.
 
 ## حل المشاكل
 
@@ -145,8 +146,9 @@ python -m unittest discover -s tests -t . -v
 | --- | --- |
 | `Missing environment variable GEMINI_API_KEY` | ضيف السر في المستودع أو export محليًا |
 | `Gemini HTTP 429` | تعدّيت الحد المجاني اليومي — استنى يوم أو غيّر الموديل بـ `--model` |
+| `Pixabay rate limit hit` | أكتر من ١٠٠ طلب في الدقيقة — استنى دقيقة وأعد التشغيل |
 | `Gemini HTTP 404` أو موديل مش موجود | جوجل بتغيّر أسماء الموديلات؛ شوف [الصفحة دي](https://ai.google.dev/gemini-api/docs/models) واستخدم `--model` بالاسم الحالي (الافتراضي `gemini-3.8-flash` ومجاني) |
-| `Pexels rejected the key (401)` | المفتاح غلط أو لسه متفعّلش |
+| `Pixabay rejected the key` | المفتاح غلط أو لسه متفعّلش من صفحة الـ API |
 | `edge-tts failed after 3 attempts` | مشكلة نت أو حجب مؤقت؛ أعد التشغيل |
 | `token.json not found` | شغّل `get_token.py` على جهازك وضيف `YOUTUBE_TOKEN_B64` |
 | `invalid_grant` عند الرفع | التوكن انتهى أو الإيميل غيّر الباسورد — شغّل `get_token.py` تاني |
