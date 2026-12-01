@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+"""Step 2: turn the script into an English voice track and subtitles.
+
+edge-tts is free and needs no key. It also reports a word boundary for every
+spoken word, which is what the subtitles are built from, so the captions match
+the voice without any manual timing.
+
+Output: output/voice.mp3 and output/subtitles.srt
+
+Usage:
+    python tts.py                      # reads output/script.json
+    python tts.py --offline            # silent track + estimated timings, no network
+    python tts.py --voice en-US-GuyNeural --rate +5%
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import re
+
+import common
+
+DEFAULT_VOICE = "en-US-ChristopherNeural"
+DEFAULT_RATE = "+8%"
+MAX_CHARS = 26
+MAX_WORDS = 5
+MAX_CUE_SECONDS = 3.6
+
+
+def script_text(script: dict) -> str:
+    scenes = script.get("scenes") or []
+    parts = []
+    for scene in scenes:
+        line = re.sub(r"\s+", " ", str(scene.get("narration", ""))).strip()
+        if line:
+            parts.append(line if line.endswith((".", "!", "?")) else line + ".")
+    if not parts:
+        raise SystemExit("script.json has no narration to speak")
+    return " ".join(parts)
+
+
+def realign_to_text(text: str, words: list[dict]) -> list[dict]:
+    """Use the original wording for the captions when the timings line up.
+
+    edge-tts returns bare words without punctuation or capitals, so a caption
+    reads "two only cardio Muscle is". When the number of spoken words matches
+    the script exactly, the script's own wording is used with the same timings.
+    """
+    tokens = [t for t in re.findall(r"\S+", text) if t]
+    if len(tokens) != len(words):
+        return words
+    stripped = [re.sub(r"[^\w'-]", "", t).lower() for t in tokens]
+    spoken = [re.sub(r"[^\w'-]", "", str(w.get("text", ""))).lower() for w in words]
+    if stripped != spoken:
+        return words
+    return [{"start": w["start"], "dur": w["dur"], "text": t} for t, w in zip(tokens, words)]
+
+
+def build_srt(words: list[dict], max_words: int = MAX_WORDS, max_chars: int = MAX_CHARS,
+              max_seconds: float = MAX_CUE_SECONDS) -> str:
+    """Group word timings into short readable subtitle cues."""
+    if not words:
+        return ""
+    cues: list[list[dict]] = []
+    current: list[dict] = []
+
+    def length(chunk: list[dict]) -> int:
+        return len(" ".join(w["text"] for w in chunk))
+
+    def span(chunk: list[dict]) -> float:
+        return chunk[-1]["start"] + chunk[-1].get("dur", 0) - chunk[0]["start"]
+
+    for word in words:
+        text = str(word.get("text", "")).strip()
+        if not text:
+            continue
+        word = {"start": float(word["start"]), "dur": float(word.get("dur", 0.2)), "text": text}
+        if current and (
+            len(current) >= max_words
+            or length(current + [word]) > max_chars
+            or span(current + [word]) > max_seconds
+        ):
+            cues.append(current)
+            current = []
+        current.append(word)
+        if text.endswith((".", "!", "?", ",")) and len(current) >= 3:
+            cues.append(current)
+            current = []
+    if current:
+        cues.append(current)
+
+    def stamp(seconds: float) -> str:
+        seconds = max(0.0, seconds)
+        hours, rest = divmod(seconds, 3600)
+        minutes, secs = divmod(rest, 60)
+        millis = int(round((secs - int(secs)) * 1000))
+        if millis == 1000:
+            millis = 0
+            secs += 1
+        return f"{int(hours):02d}:{int(minutes):02d}:{int(secs):02d},{millis:03d}"
+
+    lines = []
+    for index, cue in enumerate(cues, start=1):
+        start = cue[0]["start"]
+        end = max(cue[-1]["start"] + cue[-1].get("dur", 0.2), start + 0.6)
+        if index < len(cues):
+            end = min(end, max(cues[index][0]["start"] - 0.02, start + 0.3))
+        lines.append(str(index))
+        lines.append(f"{stamp(start)} --> {stamp(end)}")
+        lines.append(" ".join(w["text"] for w in cue))
+        lines.append("")
+    return "\n".join(lines).strip() + "\n"
+
+
+async def _edge_synthesize(text: str, voice: str, rate: str, mp3_path, attempts: int = 3) -> list[dict]:
+    import edge_tts
+
+    last_error: Exception | None = None
+    for attempt in range(1, attempts + 1):
+        words: list[dict] = []
+        try:
+            communicate = edge_tts.Communicate(text, voice, rate=rate, boundary="WordBoundary")
+            with open(mp3_path, "wb") as handle:
+                async for chunk in communicate.stream():
+                    if chunk["type"] == "audio":
+                        handle.write(chunk["data"])
+                    elif chunk["type"] == "WordBoundary":
+                        words.append(
+                            {
+                                "start": chunk["offset"] / 1e7,
+                                "dur": chunk["duration"] / 1e7,
+                                "text": chunk["text"],
+                            }
+                        )
+            if words and mp3_path.stat().st_size > 2000:
+                return words
+            last_error = RuntimeError("edge-tts returned no audio or no word timings")
+        except Exception as exc:  # noqa: BLE001 - network and service errors are retried
+            last_error = exc
+        common.warn(f"edge-tts attempt {attempt}/{attempts} failed: {last_error}")
+        await asyncio.sleep(3 * attempt)
+    raise SystemExit(f"edge-tts failed after {attempts} attempts: {last_error}")
+
+
+def offline_synthesize(text: str, mp3_path) -> list[dict]:
+    """Silent track with evenly spread word timings, for testing the pipeline."""
+    words = [w for w in re.findall(r"[\w'’-]+", text) if w]
+    seconds_per_word = 1 / 2.6
+    lead = 0.4
+    timings = []
+    for index, word in enumerate(words):
+        timings.append(
+            {"start": round(lead + index * seconds_per_word, 3), "dur": seconds_per_word, "text": word}
+        )
+    total = lead + len(words) * seconds_per_word + 0.6
+    common.run(
+        [
+            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+            "-f", "lavfi", "-i", f"anullsrc=r=24000:cl=mono",
+            "-t", f"{total:.2f}", "-q:a", "9", "-acodec", "libmp3lame", str(mp3_path),
+        ]
+    )
+    return timings
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Create the voice track and the subtitles.")
+    parser.add_argument("--script", default=str(common.SCRIPT_PATH), help="input script.json")
+    parser.add_argument("--voice", default=common.get_env("TTS_VOICE", DEFAULT_VOICE))
+    parser.add_argument("--rate", default=common.get_env("TTS_RATE", DEFAULT_RATE))
+    parser.add_argument("--text-file", help="speak this text file instead of the script")
+    parser.add_argument("--offline", action="store_true", help="silent track, no network (testing)")
+    args = parser.parse_args()
+
+    common.ensure_dirs()
+
+    if args.text_file:
+        with open(args.text_file, "r", encoding="utf-8") as handle:
+            text = handle.read()
+    else:
+        script = common.load_json(args.script)
+        if not script:
+            raise SystemExit(f"{args.script} not found. Run generate_script.py first.")
+        text = script_text(script)
+
+    common.log(f"voice: {args.voice} at {args.rate}, {common.word_count(text)} words")
+
+    if args.offline:
+        words = offline_synthesize(text, common.VOICE_PATH)
+    else:
+        words = asyncio.run(_edge_synthesize(text, args.voice, args.rate, common.VOICE_PATH))
+
+    srt = build_srt(realign_to_text(text, words))
+    common.SUBS_PATH.write_text(srt, encoding="utf-8")
+    duration = common.media_duration(common.VOICE_PATH)
+    common.log(
+        f"wrote {common.VOICE_PATH.name} ({duration:.1f}s) and {common.SUBS_PATH.name} "
+        f"({srt.count('-->')} cues)"
+    )
+    print(json.dumps({"duration": round(duration, 2), "cues": srt.count("-->"), "words": len(words)}))
+
+
+if __name__ == "__main__":
+    main()

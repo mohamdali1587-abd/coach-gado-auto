@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""Step 4: cut the clips together and burn in the subtitles.
+
+MoviePy joins the scene clips and adds the voice track; ffmpeg prepares each
+clip at the exact canvas size and burns the subtitle file, which gives clean
+captions without needing ImageMagick.
+
+Outputs: output/final_16x9.mp4 (1920x1080) and output/final_9x16.mp4 (1080x1920)
+
+Usage:
+    python build_video.py                 # both aspect ratios
+    python build_video.py --ratio 9x16
+    python build_video.py --offline       # placeholder clips if media is missing
+"""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import io
+import json
+import shutil
+
+import common
+
+CANVAS = {"16x9": (1920, 1080), "9x16": (1080, 1920)}
+OUTPUTS = {"16x9": common.VIDEO_16X9, "9x16": common.VIDEO_9X16}
+FPS = 30
+MIN_SCENE_SECONDS = 1.8
+
+
+@contextlib.contextmanager
+def quiet():
+    """MoviePy 2.x prints every ffmpeg command and probe result; keep the log readable."""
+    with contextlib.redirect_stdout(io.StringIO()):
+        yield
+
+
+def allocate(word_counts: list[int], total_seconds: float, min_seconds: float = MIN_SCENE_SECONDS) -> list[float]:
+    """Split the voice duration across scenes by how much each scene says."""
+    count = len(word_counts)
+    if count == 0:
+        return []
+    weights = [max(int(c), 1) for c in word_counts]
+    total_weight = sum(weights)
+    durations = [total_seconds * w / total_weight for w in weights]
+
+    if total_seconds >= count * min_seconds:
+        for index, value in enumerate(durations):
+            if value < min_seconds:
+                deficit = min_seconds - value
+                donor = max(range(count), key=lambda k: durations[k])
+                if donor != index and durations[donor] - deficit >= min_seconds:
+                    durations[donor] -= deficit
+                    durations[index] = min_seconds
+
+    difference = total_seconds - sum(durations)
+    durations[-1] = max(min_seconds / 2, durations[-1] + difference)
+    return [round(value, 3) for value in durations]
+
+
+def normalize_clip(source, target, width: int, height: int, seconds: float, fps: int = FPS) -> None:
+    """Scale to cover the canvas, crop the centre, trim to length."""
+    common.run(
+        [
+            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+            "-stream_loop", "-1", "-i", str(source), "-t", f"{max(seconds, 0.5):.3f}",
+            "-vf", (
+                f"scale={width}:{height}:force_original_aspect_ratio=increase,"
+                f"crop={width}:{height},setsar=1,fps={fps}"
+            ),
+            "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+            "-pix_fmt", "yuv420p", str(target),
+        ]
+    )
+
+
+def subtitle_style(width: int, height: int) -> str:
+    """ASS style for the burned captions, sized relative to the canvas."""
+    portrait = height > width
+    # libass sizes text against a 288-unit reference, so these stay proportional
+    font_size = 9 if portrait else 12
+    margin_v = 96 if portrait else 22
+    return (
+        f"FontName=DejaVu Sans,FontSize={font_size},Bold=1,"
+        "PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,"
+        f"BorderStyle=1,Outline=3,Shadow=0,Alignment=2,MarginV={margin_v},MarginL=60,MarginR=60"
+    )
+
+
+def burn_subtitles(source, srt, target, width: int, height: int, crf: int = 21) -> None:
+    style = subtitle_style(width, height)
+    subtitle_filter = f"subtitles={srt.name}:force_style='{style}'"
+    watermark = common.ASSETS_DIR / "watermark.png"
+    if watermark.exists():
+        graph = f"[0:v]{subtitle_filter}[base];[base][1:v]overlay=W-w-40:H-h-40[out]"
+        cmd = [
+            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+            "-i", str(source.name), "-i", str(watermark.resolve()),
+            "-filter_complex", graph,
+            "-c:v", "libx264", "-preset", "medium", "-crf", str(crf),
+            "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", str(target.name),
+        ]
+    else:
+        cmd = [
+            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+            "-i", str(source.name), "-vf", subtitle_filter,
+            "-c:v", "libx264", "-preset", "medium", "-crf", str(crf),
+            "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", str(target.name),
+        ]
+    common.run(cmd, cwd=str(source.parent))
+
+
+def build_ratio(script: dict, ratio: str, args) -> dict:
+    from moviepy import AudioFileClip, VideoFileClip, concatenate_videoclips
+
+    width, height = CANVAS[ratio]
+    if not common.VOICE_PATH.exists():
+        raise SystemExit("output/voice.mp3 is missing. Run tts.py first.")
+    audio_seconds = common.media_duration(common.VOICE_PATH)
+    scenes = script["scenes"]
+    durations = allocate([common.word_count(s["narration"]) for s in scenes], audio_seconds)
+
+    work = common.OUTPUT_DIR / f"work_{ratio}"
+    work.mkdir(parents=True, exist_ok=True)
+    # the subtitle filter resolves paths from the working directory, so keep a copy beside the clips
+    local_srt = work / common.SUBS_PATH.name
+    shutil.copyfile(common.SUBS_PATH, local_srt)
+    clips_paths = []
+    for index, (scene, seconds) in enumerate(zip(scenes, durations), start=1):
+        source = common.MEDIA_DIR / f"scene_{index:02d}.mp4"
+        if not source.exists():
+            if not args.offline:
+                raise SystemExit(f"missing media clip {source.name}. Run fetch_media.py first.")
+            common.log(f"scene {index}: no clip, writing a placeholder")
+            source.parent.mkdir(parents=True, exist_ok=True)
+            common.run(
+                [
+                    "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                    "-f", "lavfi", "-i", f"color=c=0x101014:s={width}x{height}:r={FPS}:d={seconds:.2f}",
+                    "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", str(source),
+                ]
+            )
+        target = work / f"norm_{index:02d}.mp4"
+        normalize_clip(source, target, width, height, seconds, args.fps)
+        clips_paths.append(target)
+        common.log(f"scene {index}: {seconds:.2f}s from {source.name}")
+
+    with quiet():
+        movie_clips = [VideoFileClip(str(path)) for path in clips_paths]
+        joined = concatenate_videoclips(movie_clips, method="chain")
+        audio = AudioFileClip(str(common.VOICE_PATH))
+        joined = joined.with_duration(min(audio.duration, joined.duration))
+        joined = joined.with_audio(audio.subclipped(0, joined.duration))
+
+        silent = work / "joined.mp4"
+        joined.write_videofile(
+            str(silent), fps=args.fps, codec="libx264", audio_codec="aac",
+            preset="veryfast", threads=4, logger=None,
+        )
+        for clip in movie_clips:
+            clip.close()
+        audio.close()
+        joined.close()
+
+    final = OUTPUTS[ratio]
+    burned = work / final.name
+    burn_subtitles(silent, local_srt, burned, width, height, args.crf)
+    shutil.move(str(burned), str(final))
+    shutil.rmtree(work, ignore_errors=True)
+    size_mb = final.stat().st_size / (1024 * 1024)
+    common.log(f"{ratio}: {final.name} ({size_mb:.1f} MB, {common.media_duration(final):.1f}s)")
+    return {
+        "ratio": ratio,
+        "file": str(final),
+        "seconds": round(common.media_duration(final), 2),
+        "size_mb": round(size_mb, 2),
+        "resolution": f"{width}x{height}",
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Build the final videos.")
+    parser.add_argument("--script", default=str(common.SCRIPT_PATH))
+    parser.add_argument("--ratio", default="both", choices=["both", "16x9", "9x16"])
+    parser.add_argument("--fps", type=int, default=FPS)
+    parser.add_argument("--crf", type=int, default=21)
+    parser.add_argument("--offline", action="store_true", help="placeholders allowed, no media needed")
+    args = parser.parse_args()
+
+    script = common.load_json(args.script)
+    if not script:
+        raise SystemExit(f"{args.script} not found. Run generate_script.py first.")
+
+    ratios = ["16x9", "9x16"] if args.ratio == "both" else [args.ratio]
+    results = [build_ratio(script, ratio, args) for ratio in ratios]
+    print(json.dumps(results, indent=2))
+
+
+if __name__ == "__main__":
+    main()

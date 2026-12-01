@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Run the whole pipeline in order: script, voice, media, video, thumbnail, upload.
+
+Each step is its own script, so a failure stops the run and points at the step
+that broke instead of leaving a half-built video.
+
+Usage:
+    python pipeline.py                      # full run, uploads as private
+    python pipeline.py --no-upload          # everything except the upload
+    python pipeline.py --offline            # no keys at all, sample video, no upload
+    python pipeline.py --privacy unlisted --ratio 9x16
+"""
+from __future__ import annotations
+
+import argparse
+import subprocess
+import sys
+import time
+
+import common
+
+
+def step(name: str, command: list[str]) -> None:
+    common.log(f"=== {name} ===")
+    started = time.time()
+    result = subprocess.run(command)
+    if result.returncode != 0:
+        raise SystemExit(f"step '{name}' failed with exit code {result.returncode}")
+    common.log(f"=== {name} done in {time.time() - started:.1f}s ===")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Full video pipeline.")
+    parser.add_argument("--offline", action="store_true", help="no API keys: sample script, silent voice, test clips")
+    parser.add_argument("--no-upload", action="store_true")
+    parser.add_argument("--privacy", default=common.get_env("PRIVACY_STATUS", "private"),
+                        choices=["private", "unlisted", "public"])
+    parser.add_argument("--ratio", default="both", choices=["both", "16x9", "9x16"])
+    parser.add_argument("--topic", default=None)
+    parser.add_argument("--template", default=None)
+    parser.add_argument("--voice", default=None)
+    parser.add_argument("--orientation", default=None, choices=["portrait", "landscape"])
+    args = parser.parse_args()
+
+    python = sys.executable
+    offline = ["--offline"] if args.offline else []
+
+    generate = [python, "generate_script.py", *offline]
+    if args.topic:
+        generate += ["--topic", args.topic]
+    if args.template:
+        generate += ["--template", args.template]
+    step("1/6 script", generate)
+
+    tts = [python, "tts.py", *offline]
+    if args.voice:
+        tts += ["--voice", args.voice]
+    step("2/6 voice", tts)
+
+    fetch = [python, "fetch_media.py", *offline]
+    if args.orientation:
+        fetch += ["--orientation", args.orientation]
+    step("3/6 media", fetch)
+
+    step("4/6 video", [python, "build_video.py", *offline, "--ratio", args.ratio])
+    step("5/6 thumbnail", [python, "thumbnail.py"])
+
+    if args.no_upload or args.offline:
+        common.log("upload skipped")
+    else:
+        video = common.VIDEO_9X16 if args.ratio in ("both", "9x16") else common.VIDEO_16X9
+        step("6/6 upload", [python, "upload.py", "--video", str(video), "--privacy", args.privacy])
+
+    common.log("pipeline finished")
+    for path in (common.VIDEO_16X9, common.VIDEO_9X16, common.THUMB_PATH):
+        if path.exists():
+            print(f"{path}  {path.stat().st_size // 1024} KB")
+
+
+if __name__ == "__main__":
+    main()

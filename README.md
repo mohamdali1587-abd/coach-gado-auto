@@ -1,0 +1,162 @@
+<div dir="rtl">
+
+# Coach Gado — أتمتة قناة يوتيوب (Faceless)
+
+نظام كامل يبني فيديو إنقاص دهون بتمارين منزلية **بالإنجليزي** وينشره على يوتيوب،
+بدون تدخل منك بعد الإعداد الأول. يعمل على GitHub Actions بجدولة أسبوعية،
+وبكل الأدوات المجانية: Gemini، Pexels، edge-tts، YouTube Data API.
+
+الفيديو يطلع **private** دايمًا. إنت اللي تراجعه وتغيّر الظهور لـ Public من YouTube Studio.
+
+## إيه اللي بيعمله بالظبط
+
+| الخطوة | الملف | الناتج |
+| --- | --- | --- |
+| ١ | `generate_script.py` | سكربت إنجليزي (٤–٦ مشاهد) + عنوان + وصف + تاجات + نص الثامبنيل، عبر Gemini، ويستبعد أي موضوع اتعمل قبل كده من `history.json` |
+| ٢ | `tts.py` | تعليق صوتي إنجليزي (edge-tts) + ملف ترجمة SRT بتوقيت الكلمات نفسه |
+| ٣ | `fetch_media.py` | مقطع فيديو مجاني لكل مشهد من Pexels |
+| ٤ | `build_video.py` | فيديو ١٦:٩ (1920×1080) وفيديو ٩:١٦ (1080×1920) بترجمة محروقة |
+| ٥ | `thumbnail.py` | ثامبنيل 1280×720 بهوية القناة |
+| ٦ | `upload.py` | رفع على يوتيوب بحالة private + الثامبنيل + تسجيل الفيديو في `history.json` |
+
+`pipeline.py` بيشغّل الستة بالترتيب، وأي خطوة تفشل توقّف الباقي وتقول فشلت فين.
+
+## اللي محتاج إيدك (مرة واحدة بس)
+
+1. **المستودع على GitHub** — لسه ما اتعملش. (اقتراحي: Private مش Public، عشان مفيش حاجة تتكشف بالغلط، وActions شغال مجانًا في الاتنين.)
+2. **مفتاح Gemini API** من [aistudio.google.com/apikey](https://aistudio.google.com/apikey) — مجاني.
+3. **مفتاح Pexels** من [pexels.com/api](https://www.pexels.com/api/) — مجاني.
+4. **موافقة يوتيوب (OAuth)** مرة واحدة من جهازك:
+   - اعمل مشروع في [console.cloud.google.com](https://console.cloud.google.com)
+   - فعّل **YouTube Data API v3**
+   - OAuth consent screen → External → ضيف إيميلك كـ test user
+   - Credentials → Create credentials → OAuth client ID → **Desktop app** → نزّل الـ JSON باسم `client_secret.json`
+   - شغّل: `python get_token.py` → يفتح المتصفح، توافق، يطلع `token.json`
+5. **أربعة أسرار في المستودع** (Settings → Secrets and variables → Actions):
+
+| السر | إيه هو |
+| --- | --- |
+| `GEMINI_API_KEY` | مفتاح Gemini |
+| `PEXELS_API_KEY` | مفتاح Pexels |
+| `YOUTUBE_CLIENT_SECRET_B64` | `base64 client_secret.json` |
+| `YOUTUBE_TOKEN_B64` | `base64 token.json` |
+
+لتحويل أي ملف لـ base64:
+
+```bash
+# macOS / Linux
+base64 -w 0 client_secret.json
+# Windows PowerShell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("client_secret.json"))
+```
+
+`get_token.py` بيطبع الـ base64 بتاع التوكن جاهز، فمش محتاج تحسبه بنفسك.
+
+## التكلفة
+
+صفر. كل الخدمات ليها حد مجاني يكفي فيديو واحد في الأسبوع بمساحة كبيرة:
+
+- **Gemini free tier**: عشرات الطلبات في اليوم — الفيديو بياخد طلب واحد.
+- **Pexels**: ٢٠٠ طلب في الساعة — الفيديو بياخد ٤–٦.
+- **edge-tts**: مجاني بدون مفتاح.
+- **YouTube Data API**: ١٠٠٠٠ وحدة يوميًا، والرفع بيكلف ١٦٠٠ — أسبوعيًا رقم صغير جدًا.
+- **GitHub Actions**: مجاني للمستودعات العامة، و٢٠٠٠ دقيقة شهريًا للخاصة. التشغيلة ٥–١٠ دقايق.
+
+## التشغيل عندك محليًا
+
+```bash
+pip install -r requirements.txt
+
+# لازم ffmpeg يكون متسطّب (brew install ffmpeg / sudo apt install ffmpeg)
+
+# تجربة كاملة من غير أي مفتاح ولا رفع — بتطلع فيديو حقيقي بترجمة
+python pipeline.py --offline
+
+# تشغيل حقيقي بدون رفع
+export GEMINI_API_KEY=...
+export PEXELS_API_KEY=...
+python pipeline.py --no-upload
+
+# تشغيل حقيقي مع الرفع
+python pipeline.py --privacy private
+```
+
+كل خطوة كمان بتشتغل لوحدها، مثلًا:
+
+```bash
+python generate_script.py --topic "walking for fat loss" --template myths
+python tts.py --voice en-US-GuyNeural --rate +5%
+python fetch_media.py --orientation portrait
+python build_video.py --ratio 9x16
+python thumbnail.py --text "3 MISTAKES AT HOME"
+python upload.py --dry-run          # بيطبع الطلب اللي هيتبعت بدون رفع
+```
+
+## الجدولة
+
+`.github/workflows/weekly.yml`:
+
+- **تلقائي**: كل يوم اثنين ٠٦:٠٠ UTC (٠٨:٠٠ القاهرة).
+- **يدوي**: Actions → Weekly video → Run workflow، وتقدر تحدد الموضوع ونسبة الأبعاد وحالة الظهور وتوقف الرفع.
+
+بعد كل تشغيلة ناجحة بيحدّث `history.json` ويرفعه للمستودع، عشان الفيديو الجاي ميعيدش نفس الموضوع.
+
+## الملفات
+
+```
+generate_script.py   كتابة السكربت بـ Gemini + فحص الوعود الطبية ومنع التكرار
+tts.py               الصوت والترجمة بـ edge-tts
+fetch_media.py       مقاطع Pexels + manifest فيه المصدر والمصور
+build_video.py       التركيب بـ MoviePy + حرق الترجمة بـ ffmpeg
+thumbnail.py         الثامبنيل بـ Pillow
+upload.py            الرفع على يوتيوب (Data API v3)
+get_token.py         موافقة يوتيوب مرة واحدة
+pipeline.py          تشغيل كل الخطوات بالترتيب
+common.py            المسارات، history، فحص الوعود، أدوات مشتركة
+history.json         الفيديوهات والمواضيع المستخدمة (بيتحدّث أوتوماتيك)
+requirements.txt     الباكدجات
+.github/workflows/weekly.yml   الجدولة
+assets/              اختياري: font.ttf و watermark.png
+tests/               اختبارات سريعة من غير أي مفتاح
+```
+
+## قواعد المحتوى
+
+- إنجليزي فقط، صوت هادي وواضح، بدون مبالغات.
+- **ممنوع** أي وعد طبي أو نتيجة مضمونة: cure / treat / detox / miracle / guarantee /
+  «اخسر ٥ كيلو في أسبوع» / spot reduction. الكود بيفحص كل سكربت
+  (`common.MEDICAL_PATTERNS`) ويرفض اللي فيه أي عبارة من دي.
+- كل وصف فيه سطر إن ده معلومات عامة ومش نصيحة طبية.
+- كل مشهد فيه تنبيه «توقف لو حسّيت بألم».
+- مفيش وجوه ولا كلام منسوب لشخص حقيقي، فالقناة faceless بالكامل.
+
+## الاختبارات
+
+```bash
+python -m unittest discover -s tests -t . -v
+```
+
+بتغطي: منع التكرار، فحص الوعود الطبية، بناء الترجمة، توزيع مدة المشاهد،
+اختيار ملف Pexels المناسب، وتجهيز بيانات الرفع.
+
+## حل المشاكل
+
+| المشكلة | الحل |
+| --- | --- |
+| `Missing environment variable GEMINI_API_KEY` | ضيف السر في المستودع أو export محليًا |
+| `Gemini HTTP 429` | تعدّيت الحد المجاني اليومي — استنى يوم أو غيّر الموديل بـ `--model` |
+| `Pexels rejected the key (401)` | المفتاح غلط أو لسه متفعّلش |
+| `edge-tts failed after 3 attempts` | مشكلة نت أو حجب مؤقت؛ أعد التشغيل |
+| `token.json not found` | شغّل `get_token.py` على جهازك وضيف `YOUTUBE_TOKEN_B64` |
+| `invalid_grant` عند الرفع | التوكن انتهى أو الإيميل غيّر الباسورد — شغّل `get_token.py` تاني |
+| الترجمة مش ظاهرة | تأكد إن ffmpeg متسطّب بـ libass (`ffmpeg -filters | grep subtitles`) |
+| الخطوط مربعات | سطّب `fonts-dejavu-core` (الـ workflow بيسطّبها) |
+
+## اللي المشروع مش بيعمله
+
+- مش بيعمل حساب ولا مستودع ولا مفاتيح بدل عنك.
+- مش بينشر Public أوتوماتيك — الافتراضي private ومراجعته عليك.
+- مش بيشتري أي حاجة ولا بيستخدم أي خدمة مدفوعة.
+- مش بيرد على تعليقات ولا بيعمل تحليل للقناة (ممكن نضيفها بعدين).
+
+</div>

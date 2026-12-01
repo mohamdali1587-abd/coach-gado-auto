@@ -1,0 +1,9 @@
+# Free-tier only: every package below is open source and the services it talks
+# to (Gemini, Pexels, edge-tts, YouTube Data API) have a free tier.
+moviepy==2.1.1
+pillow>=10.1,<11
+requests>=2.31,<3
+edge-tts>=7.0,<8
+google-api-python-client>=2.100,<3
+google-auth>=2.23,<3
+google-auth-oauthlib>=1.1,<2

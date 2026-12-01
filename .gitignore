@@ -1,0 +1,30 @@
+# --- secrets: never commit these ---
+client_secret.json
+client_secret*.json
+token.json
+token*.json
+*.token
+credentials.json
+.env
+.env.*
+
+# --- generated media and per-run output ---
+output/
+media/
+*.mp4
+*.mp3
+*.wav
+*.srt
+*.ass
+!assets/**
+
+# --- python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# --- os ---
+.DS_Store
+Thumbs.db

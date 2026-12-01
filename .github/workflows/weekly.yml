@@ -1,0 +1,117 @@
+name: Weekly video
+
+# One video every Monday 06:00 UTC (08:00 Cairo), plus a manual run button.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      privacy:
+        description: "YouTube privacy status"
+        type: choice
+        options: ["private", "unlisted", "public"]
+        default: "private"
+      ratio:
+        description: "Aspect ratio"
+        type: choice
+        options: ["both", "16x9", "9x16"]
+        default: "both"
+      topic:
+        description: "Optional topic hint in English"
+        type: string
+        default: ""
+      upload:
+        description: "Upload to YouTube (false builds only)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: weekly-video
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install ffmpeg and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
+
+      - name: Install Python packages
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Check that the secrets exist
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          YOUTUBE_CLIENT_SECRET_B64: ${{ secrets.YOUTUBE_CLIENT_SECRET_B64 }}
+          YOUTUBE_TOKEN_B64: ${{ secrets.YOUTUBE_TOKEN_B64 }}
+        run: |
+          missing=""
+          if [ -z "$GEMINI_API_KEY" ]; then missing="$missing GEMINI_API_KEY"; fi
+          if [ -z "$PEXELS_API_KEY" ]; then missing="$missing PEXELS_API_KEY"; fi
+          if [ -z "$YOUTUBE_CLIENT_SECRET_B64" ]; then missing="$missing YOUTUBE_CLIENT_SECRET_B64"; fi
+          if [ -z "$YOUTUBE_TOKEN_B64" ]; then missing="$missing YOUTUBE_TOKEN_B64"; fi
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing"
+            exit 1
+          fi
+          echo "All four secrets are set."
+
+      - name: Build and upload
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          YOUTUBE_CLIENT_SECRET_B64: ${{ secrets.YOUTUBE_CLIENT_SECRET_B64 }}
+          YOUTUBE_TOKEN_B64: ${{ secrets.YOUTUBE_TOKEN_B64 }}
+          TTS_VOICE: ${{ vars.TTS_VOICE || 'en-US-ChristopherNeural' }}
+          PRIVACY_STATUS: ${{ github.event.inputs.privacy || 'private' }}
+          RATIO: ${{ github.event.inputs.ratio || 'both' }}
+          TOPIC_HINT: ${{ github.event.inputs.topic }}
+          DO_UPLOAD: ${{ github.event.inputs.upload }}
+        run: |
+          args=(--privacy "$PRIVACY_STATUS" --ratio "$RATIO")
+          if [ -n "$TOPIC_HINT" ]; then args+=(--topic "$TOPIC_HINT"); fi
+          if [ "$DO_UPLOAD" = "false" ]; then args+=(--no-upload); fi
+          python pipeline.py "${args[@]}"
+
+      - name: Keep the output for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ github.run_number }}
+          path: |
+            output/
+            media/manifest.json
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Record the video in history.json
+        if: success()
+        run: |
+          if git diff --quiet -- history.json; then
+            echo "history.json unchanged"
+            exit 0
+          fi
+          git config user.name "coach-gado-bot"
+          git config user.email "coach-gado-bot@users.noreply.github.com"
+          git add history.json
+          git commit -m "chore: record $(date -u +%F) video"
+          git push
