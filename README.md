@@ -145,6 +145,7 @@ python -m unittest discover -s tests -t . -v
 | --- | --- |
 | `Missing environment variable GEMINI_API_KEY` | ضيف السر في المستودع أو export محليًا |
 | `Gemini HTTP 429` | تعدّيت الحد المجاني اليومي — استنى يوم أو غيّر الموديل بـ `--model` |
+| `Gemini HTTP 404` أو موديل مش موجود | جوجل بتغيّر أسماء الموديلات؛ شوف [الصفحة دي](https://ai.google.dev/gemini-api/docs/models) واستخدم `--model` بالاسم الحالي (الافتراضي `gemini-3.8-flash` ومجاني) |
 | `Pexels rejected the key (401)` | المفتاح غلط أو لسه متفعّلش |
 | `edge-tts failed after 3 attempts` | مشكلة نت أو حجب مؤقت؛ أعد التشغيل |
 | `token.json not found` | شغّل `get_token.py` على جهازك وضيف `YOUTUBE_TOKEN_B64` |

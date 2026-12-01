@@ -28,7 +28,9 @@ import requests
 import common
 
 API_ROOT = "https://generativelanguage.googleapis.com/v1beta/models"
-DEFAULT_MODELS = ("gemini-2.5-flash", "gemini-2.0-flash")
+# gemini-3.8-flash is on the free tier (ai.google.dev/gemini-api/docs/pricing, checked Dec 2026);
+# the others are fallbacks in case the newest model is busy or renamed.
+DEFAULT_MODELS = ("gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite")
 MIN_SCENES, MAX_SCENES = 4, 6
 TARGET_WORDS = (120, 175)
 
@@ -449,7 +451,7 @@ def main() -> None:
     parser.add_argument("--offline", action="store_true", help="use the built-in sample script, no API key")
     parser.add_argument("--template", help="force a template id: " + ", ".join(t["id"] for t in TEMPLATES))
     parser.add_argument("--topic", help="topic hint for the model")
-    parser.add_argument("--model", help="Gemini model id (default: gemini-2.5-flash, fallback gemini-2.0-flash)")
+    parser.add_argument("--model", help="Gemini model id (default: gemini-3.8-flash, free tier)")
     args = parser.parse_args()
     generate(args)
 
