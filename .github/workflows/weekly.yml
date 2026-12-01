@@ -63,17 +63,21 @@ jobs:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           YOUTUBE_CLIENT_SECRET_B64: ${{ secrets.YOUTUBE_CLIENT_SECRET_B64 }}
           YOUTUBE_TOKEN_B64: ${{ secrets.YOUTUBE_TOKEN_B64 }}
+          DO_UPLOAD: ${{ github.event.inputs.upload }}
         run: |
           missing=""
           if [ -z "$GEMINI_API_KEY" ]; then missing="$missing GEMINI_API_KEY"; fi
           if [ -z "$PIXABAY_API_KEY" ]; then missing="$missing PIXABAY_API_KEY"; fi
-          if [ -z "$YOUTUBE_CLIENT_SECRET_B64" ]; then missing="$missing YOUTUBE_CLIENT_SECRET_B64"; fi
-          if [ -z "$YOUTUBE_TOKEN_B64" ]; then missing="$missing YOUTUBE_TOKEN_B64"; fi
+          # the YouTube credentials are only needed for a real upload
+          if [ "$DO_UPLOAD" != "false" ]; then
+            if [ -z "$YOUTUBE_CLIENT_SECRET_B64" ]; then missing="$missing YOUTUBE_CLIENT_SECRET_B64"; fi
+            if [ -z "$YOUTUBE_TOKEN_B64" ]; then missing="$missing YOUTUBE_TOKEN_B64"; fi
+          fi
           if [ -n "$missing" ]; then
             echo "::error::Missing repository secrets:$missing"
             exit 1
           fi
-          echo "All four secrets are set."
+          echo "Secrets OK for this run (upload=${DO_UPLOAD:-true})."
 
       - name: Build and upload
         env:
