@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import time
 
 import requests
@@ -30,6 +31,92 @@ MAX_BYTES = 60 * 1024 * 1024
 PER_PAGE = 15
 CREDITS_PATH = common.MEDIA_DIR / "credits.txt"
 QUALITIES = ("large", "medium", "small", "tiny")
+DEFAULT_MIN_RELEVANCE = 0.5
+
+# Words that carry no search value in a stock library, and fitness words mapped
+# to the plain term a stock library actually indexes.
+NOISE_WORDS = {
+    "a", "an", "the", "of", "in", "on", "at", "with", "and", "or", "to", "for",
+    "man", "woman", "men", "women", "person", "people", "someone", "his", "her",
+    "their", "some", "very", "doing", "using", "sitting", "standing", "slow",
+    "slowly", "calm", "calmly", "controlled", "single", "two", "three", "one",
+    "after", "before", "while", "during", "then", "into", "from", "over", "again",
+    "next", "to", "up", "out", "down", "off", "about", "that", "this",
+}
+TERM_MAP = {
+    "exercise": "workout",
+    "exercising": "workout",
+    "training": "workout",
+    "mat": "exercise mat",
+    "squats": "squat",
+    "pushups": "push up",
+    "pushup": "push up",
+    "stretch": "stretching",
+    "walk": "walking",
+    "run": "running",
+    "weights": "dumbbell",
+    "dumbbells": "dumbbell",
+    "tape": "measuring tape",
+    "notebook": "notebook",
+    "journal": "notebook",
+    "bottle": "water bottle",
+    "scale": "weight scale",
+    "food": "healthy food",
+    "meal": "healthy food",
+    "protein": "protein food",
+    "sleep": "sleeping",
+    "calendar": "calendar",
+    "phone": "phone",
+}
+
+
+def keywords(visual: str) -> list[str]:
+    """Turn a descriptive visual line into plain search words."""
+    words = re.findall(r"[a-z0-9]+", (visual or "").lower())
+    out: list[str] = []
+    for word in words:
+        if word in NOISE_WORDS:
+            continue
+        mapped = TERM_MAP.get(word, word)
+        if mapped not in out:
+            out.append(mapped)
+    return out
+
+
+def build_queries(visual: str, limit: int = 3) -> list[str]:
+    """Short, specific queries first, then a broad fallback.
+
+    Stock libraries match tags, not sentences: "tired person sitting on an
+    exercise mat" finds nothing, "tired workout" finds a gym.
+    """
+    words = keywords(visual)
+    candidates: list[str] = []
+    if words:
+        candidates.append(" ".join(words[:2]))
+        if len(words) > 2:
+            candidates.append(" ".join(words[:3]))
+        candidates.append(words[0])
+    candidates.append(FALLBACK_QUERY)
+    ordered: list[str] = []
+    for query in candidates:
+        query = query.strip()
+        if query and query not in ordered:
+            ordered.append(query)
+    return ordered[:limit]
+
+
+def relevance(hit: dict, query: str) -> float:
+    """Share of the query words that appear in the clip's tags or title.
+
+    Pixabay happily returns popular clips that have nothing to do with the
+    query, so a clip is only used when its own tags support the scene.
+    """
+    terms = [t for t in re.findall(r"[a-z0-9]+", (query or "").lower()) if t]
+    if not terms:
+        return 0.0
+    text = f"{hit.get('tags', '')} {hit.get('pageURL', '')} {hit.get('type', '')}".lower()
+    matched = sum(1 for term in terms if term in text)
+    return matched / len(terms)
 
 
 def hit_files(hit: dict) -> list[dict]:
@@ -174,6 +261,8 @@ def main() -> None:
     parser.add_argument("--orientation", default=common.get_env("MEDIA_ORIENTATION", "portrait"),
                         choices=["portrait", "landscape"])
     parser.add_argument("--offline", action="store_true", help="generate test clips instead of downloading")
+    parser.add_argument("--min-relevance", type=float, default=DEFAULT_MIN_RELEVANCE,
+                        help="share of the query words that must appear in the clip tags (0-1)")
     parser.add_argument("--width", type=int, default=1080)
     parser.add_argument("--height", type=int, default=1920)
     args = parser.parse_args()
@@ -196,27 +285,31 @@ def main() -> None:
         share = common.word_count(scene.get("narration", "")) / total_words
         seconds = max(3.0, round(share * 62, 1))
         target = common.MEDIA_DIR / f"scene_{index:02d}.mp4"
-        query = (scene.get("visual") or FALLBACK_QUERY).strip()[:100]
+        visual = (scene.get("visual") or FALLBACK_QUERY).strip()[:100]
 
         if args.offline:
             common.log(f"scene {index}: offline clip ({seconds}s)")
             offline_clip(target, seconds, args.width, args.height, index)
-            manifest["clips"].append({"scene": index, "path": target.name, "query": query, "source": "offline"})
+            manifest["clips"].append({"scene": index, "path": target.name, "query": visual, "source": "offline"})
             continue
 
         if target.exists() and target.stat().st_size > 20_000:
             common.log(f"scene {index}: already downloaded, keeping {target.name}")
-            manifest["clips"].append({"scene": index, "path": target.name, "query": query, "source": "cache"})
+            manifest["clips"].append({"scene": index, "path": target.name, "query": visual, "source": "cache"})
             continue
 
         entry = None
-        for attempt_query in (query, FALLBACK_QUERY):
+        for attempt_query in build_queries(visual):
             try:
                 hits = rank_hits(search(attempt_query, api_key), want_portrait)
             except RuntimeError as exc:
                 common.warn(f"scene {index}: search failed ({exc})")
                 hits = []
-            for hit in hits:
+            relevant = [hit for hit in hits if relevance(hit, attempt_query) >= args.min_relevance]
+            common.log(
+                f"scene {index}: {len(hits)} hits for {attempt_query!r}, {len(relevant)} relevant"
+            )
+            for hit in relevant[:4]:
                 file_info = pick_best_file(hit_files(hit), want_portrait)
                 if not file_info:
                     continue
@@ -229,6 +322,7 @@ def main() -> None:
                     "scene": index,
                     "path": target.name,
                     "query": attempt_query,
+                    "relevance": round(relevance(hit, attempt_query), 2),
                     "source": "pixabay",
                     "pixabay_id": hit.get("id"),
                     "page": hit.get("pageURL"),
@@ -241,14 +335,14 @@ def main() -> None:
                 break
             if entry:
                 break
-            common.log(f"scene {index}: nothing usable for {attempt_query!r}, trying fallback")
+            common.log(f"scene {index}: nothing relevant for {attempt_query!r}, trying the next query")
 
         if not entry:
             common.warn(f"scene {index}: no stock clip found, using a dark placeholder")
             offline_clip(target, seconds, args.width, args.height, index)
-            entry = {"scene": index, "path": target.name, "query": query, "source": "placeholder"}
+            entry = {"scene": index, "path": target.name, "query": visual, "source": "placeholder"}
 
-        common.log(f"scene {index}: {entry.get('source')} clip for {query!r}")
+        common.log(f"scene {index}: {entry.get('source')} clip for {entry.get('query')!r}")
         manifest["clips"].append(entry)
         time.sleep(1.2)
 

@@ -58,16 +58,32 @@ def allocate(word_counts: list[int], total_seconds: float, min_seconds: float = 
     return [round(value, 3) for value in durations]
 
 
-def normalize_clip(source, target, width: int, height: int, seconds: float, fps: int = FPS) -> None:
-    """Scale to cover the canvas, crop the centre, trim to length."""
+def normalize_clip(source, target, width: int, height: int, seconds: float,
+                   fps: int = FPS, fill: str = "blur") -> None:
+    """Fit the whole frame into the canvas and fill the gaps with a blurred copy.
+
+    Most stock footage is landscape, and cropping it to 9:16 cuts the subject
+    out of the shot. Filling keeps the full picture and looks deliberate.
+    `fill="crop"` keeps the old cover-and-crop behaviour.
+    """
+    if fill == "crop":
+        graph = (
+            f"[0:v]scale={width}:{height}:force_original_aspect_ratio=increase:force_divisible_by=2,"
+            f"crop={width}:{height},setsar=1,fps={fps}[out]"
+        )
+    else:
+        graph = (
+            "[0:v]split=2[bg][fg];"
+            f"[bg]scale={width}:{height}:force_original_aspect_ratio=increase:force_divisible_by=2,"
+            f"crop={width}:{height},gblur=sigma=32,eq=brightness=-0.10[back];"
+            f"[fg]scale={width}:{height}:force_original_aspect_ratio=decrease:force_divisible_by=2[front];"
+            f"[back][front]overlay=(W-w)/2:(H-h)/2,setsar=1,fps={fps}[out]"
+        )
     common.run(
         [
             "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
             "-stream_loop", "-1", "-i", str(source), "-t", f"{max(seconds, 0.5):.3f}",
-            "-vf", (
-                f"scale={width}:{height}:force_original_aspect_ratio=increase,"
-                f"crop={width}:{height},setsar=1,fps={fps}"
-            ),
+            "-filter_complex", graph, "-map", "[out]",
             "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
             "-pix_fmt", "yuv420p", str(target),
         ]
@@ -141,7 +157,7 @@ def build_ratio(script: dict, ratio: str, args) -> dict:
                 ]
             )
         target = work / f"norm_{index:02d}.mp4"
-        normalize_clip(source, target, width, height, seconds, args.fps)
+        normalize_clip(source, target, width, height, seconds, args.fps, args.fill)
         clips_paths.append(target)
         common.log(f"scene {index}: {seconds:.2f}s from {source.name}")
 
@@ -184,6 +200,9 @@ def main() -> None:
     parser.add_argument("--ratio", default="both", choices=["both", "16x9", "9x16"])
     parser.add_argument("--fps", type=int, default=FPS)
     parser.add_argument("--crf", type=int, default=21)
+    parser.add_argument("--fill", default=common.get_env("FILL_MODE", "blur"),
+                        choices=["blur", "crop"],
+                        help="blur keeps the whole frame and fills the edges; crop cuts to the canvas")
     parser.add_argument("--offline", action="store_true", help="placeholders allowed, no media needed")
     args = parser.parse_args()
 

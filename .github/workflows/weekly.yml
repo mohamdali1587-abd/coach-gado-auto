@@ -16,8 +16,13 @@ on:
         type: choice
         options: ["both", "16x9", "9x16"]
         default: "both"
+      language:
+        description: "Script, voice and caption language"
+        type: choice
+        options: ["en", "ar"]
+        default: "en"
       topic:
-        description: "Optional topic hint in English"
+        description: "Optional topic hint"
         type: string
         default: ""
       upload:
@@ -85,7 +90,9 @@ jobs:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           YOUTUBE_CLIENT_SECRET_B64: ${{ secrets.YOUTUBE_CLIENT_SECRET_B64 }}
           YOUTUBE_TOKEN_B64: ${{ secrets.YOUTUBE_TOKEN_B64 }}
-          TTS_VOICE: ${{ vars.TTS_VOICE || 'en-US-ChristopherNeural' }}
+          SCRIPT_LANGUAGE: ${{ github.event.inputs.language || vars.SCRIPT_LANGUAGE || 'en' }}
+          TTS_VOICE: ${{ vars.TTS_VOICE }}
+          FILL_MODE: ${{ vars.FILL_MODE || 'blur' }}
           PRIVACY_STATUS: ${{ github.event.inputs.privacy || 'private' }}
           RATIO: ${{ github.event.inputs.ratio || 'both' }}
           TOPIC_HINT: ${{ github.event.inputs.topic }}

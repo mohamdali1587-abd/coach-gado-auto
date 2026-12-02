@@ -125,6 +125,46 @@ class VideoTests(unittest.TestCase):
         self.assertLess(portrait, 90)
 
 
+class FillModeTests(unittest.TestCase):
+    def test_normalize_clip_builds_a_blurred_fill_graph(self):
+        from unittest import mock
+
+        calls = []
+
+        def fake_run(command, **kwargs):
+            calls.append(command)
+
+        with mock.patch.object(build_video.common, "run", side_effect=fake_run):
+            build_video.normalize_clip("in.mp4", "out.mp4", 1080, 1920, 4.0, 30, "blur")
+        graph = calls[0][calls[0].index("-filter_complex") + 1]
+        self.assertIn("gblur", graph)
+        self.assertIn("force_original_aspect_ratio=decrease", graph)
+        self.assertIn("overlay=(W-w)/2:(H-h)/2", graph)
+        self.assertIn("1080", graph)
+        self.assertIn("1920", graph)
+
+    def test_normalize_clip_crop_mode_still_available(self):
+        from unittest import mock
+
+        calls = []
+        with mock.patch.object(build_video.common, "run", side_effect=lambda c, **k: calls.append(c)):
+            build_video.normalize_clip("in.mp4", "out.mp4", 1080, 1920, 4.0, 30, "crop")
+        graph = calls[0][calls[0].index("-filter_complex") + 1]
+        self.assertNotIn("gblur", graph)
+        self.assertIn("crop=1080:1920", graph)
+
+
+class LanguageTests(unittest.TestCase):
+    def test_every_voice_preset_matches_a_language(self):
+        self.assertIn("en", tts.LANGUAGE_VOICES)
+        self.assertIn("ar", tts.LANGUAGE_VOICES)
+        self.assertTrue(tts.LANGUAGE_VOICES["ar"].startswith("ar-EG"))
+
+    def test_generate_script_has_a_name_for_every_language(self):
+        for code in tts.LANGUAGE_VOICES:
+            self.assertIn(code, generate_script.LANGUAGE_NAMES)
+
+
 class MediaTests(unittest.TestCase):
     SAMPLE_HIT = {
         "id": 125,
@@ -173,6 +213,29 @@ class MediaTests(unittest.TestCase):
         ranked = fetch_media.rank_hits([self.SAMPLE_HIT, self.PORTRAIT_HIT], want_portrait=True)
         self.assertEqual(ranked[0]["id"], self.PORTRAIT_HIT["id"])
         self.assertEqual(len(ranked), 2)
+
+    def test_keywords_drop_filler_and_people_words(self):
+        words = fetch_media.keywords("tired person sitting on an exercise mat")
+        self.assertNotIn("person", words)
+        self.assertNotIn("sitting", words)
+        self.assertIn("tired", words)
+        self.assertIn("workout", words)
+
+    def test_build_queries_prefers_short_terms(self):
+        queries = fetch_media.build_queries("woman stretching after calm workout")
+        self.assertEqual(queries[0], "stretching workout")
+        self.assertEqual(queries[-1], fetch_media.FALLBACK_QUERY)
+        self.assertTrue(all(len(q.split()) <= 3 for q in queries))
+
+    def test_build_queries_falls_back_when_visual_is_empty(self):
+        self.assertEqual(fetch_media.build_queries(""), [fetch_media.FALLBACK_QUERY])
+
+    def test_relevance_uses_the_clip_tags(self):
+        workout = {"tags": "gym, workout, squat, fitness", "pageURL": "https://pixabay.com/videos/id-1/"}
+        lake = {"tags": "lake, mountains, nature", "pageURL": "https://pixabay.com/videos/id-2/"}
+        self.assertEqual(fetch_media.relevance(workout, "squat workout"), 1.0)
+        self.assertEqual(fetch_media.relevance(lake, "squat workout"), 0.0)
+        self.assertLess(fetch_media.relevance(lake, "squat workout"), fetch_media.DEFAULT_MIN_RELEVANCE)
 
     def test_rank_hits_keeps_order_for_landscape(self):
         ranked = fetch_media.rank_hits([self.SAMPLE_HIT, self.PORTRAIT_HIT], want_portrait=False)

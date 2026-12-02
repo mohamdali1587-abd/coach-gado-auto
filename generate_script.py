@@ -31,6 +31,10 @@ API_ROOT = "https://generativelanguage.googleapis.com/v1beta/models"
 # gemini-3.8-flash is on the free tier (ai.google.dev/gemini-api/docs/pricing, checked Dec 2026);
 # the others are fallbacks in case the newest model is busy or renamed.
 DEFAULT_MODELS = ("gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite")
+
+# Change one env var to switch the whole script language (voice and subtitles
+# follow TTS_VOICE, see tts.py).
+LANGUAGE_NAMES = {"en": "English", "ar": "Egyptian Arabic (Cairo)"}
 MIN_SCENES, MAX_SCENES = 4, 6
 TARGET_WORDS = (120, 175)
 
@@ -134,12 +138,12 @@ TEMPLATES = [
     },
 ]
 
-SYSTEM_RULES = """You write short vertical-video scripts for a faceless English YouTube channel
+SYSTEM_RULES = """You write short vertical-video scripts for a faceless YouTube channel
 about losing fat with home workouts. The voice is a calm, experienced personal trainer
 talking to one person, second person, short sentences, no hype.
 
 Hard rules:
-- English only. Simple words a beginner understands.
+- Simple words a beginner understands.
 - No medical claims: no cure, treat, detox, miracle, guarantee, "clinically proven".
 - No promised numbers: never say how many kilos or how many weeks to lose.
 - No before/after claims and no spot-reduction claims ("belly fat" as a target is banned).
@@ -148,15 +152,20 @@ Hard rules:
 - Each scene has ONE idea. The first scene is the hook and must name the problem in one sentence.
 - End with a small action for this week and a subscribe line.
 - Never invent studies, doctors, or statistics.
+- "visual" is 2 to 4 plain stock-footage search words, for example "squat mat",
+  "walking outdoors", "measuring tape". No people words (man, woman, person),
+  no camera directions, no sentences. Stock libraries only find simple words.
 """
 
 
-def build_prompt(template: dict, recent_topics: list[str], topic_hint: str | None) -> str:
+def build_prompt(template: dict, recent_topics: list[str], topic_hint: str | None,
+                 language: str = "English") -> str:
     beats = "\n".join(f"  {i + 1}. {b}" for i, b in enumerate(template["beats"]))
     avoid = ", ".join(recent_topics[-12:]) if recent_topics else "(nothing yet)"
     hint = f"\nTopic to use: {topic_hint}" if topic_hint else ""
     return f"""{SYSTEM_RULES}
 
+Language: write every field in {language}.
 Template: {template['name']} (id: {template['id']})
 Hook direction: {template['hook']}
 Beat order:
@@ -172,7 +181,7 @@ Return ONLY this JSON object, no markdown, no commentary:
   "scenes": [
     {{
       "narration": "spoken words for this scene, 20-40 words, plain English",
-      "visual": "3-6 words describing stock footage to search, e.g. 'woman bodyweight squat living room'",
+      "visual": "2-4 stock footage search words, e.g. 'squat mat'",
       "on_screen_text": "2-5 uppercase words shown on screen"
     }}
   ],
@@ -229,7 +238,7 @@ def normalize_script(raw: dict) -> dict:
         scenes.append(
             {
                 "narration": narration,
-                "visual": str(item.get("visual") or item.get("search") or "").strip()
+                "visual": " ".join(str(item.get("visual") or item.get("search") or "").split()[:4])
                 or "home workout bodyweight",
                 "on_screen_text": str(item.get("on_screen_text") or "").strip().upper()[:40],
             }
@@ -385,7 +394,8 @@ def generate(args) -> dict:
         api_key = common.get_env("GEMINI_API_KEY", required=True)
         models = [args.model] if args.model else list(DEFAULT_MODELS)
         recent = list(history.get("topics", []))
-        prompt = build_prompt(template, recent, args.topic)
+        language = LANGUAGE_NAMES.get(args.language.lower(), args.language)
+        prompt = build_prompt(template, recent, args.topic, language)
         last_error = None
         script = None
         for attempt in range(1, 4):
@@ -428,6 +438,7 @@ def generate(args) -> dict:
 
     script["template"] = template["id"]
     script["template_name"] = template["name"]
+    script["language"] = getattr(args, "language", None) or common.get_env("SCRIPT_LANGUAGE", "en")
     script["created_at"] = common.utc_now_iso()
     script["word_count"] = common.word_count(script["narration"])
     script["estimated_seconds"] = round(script["word_count"] / 2.6, 1)
@@ -452,6 +463,8 @@ def main() -> None:
     parser.add_argument("--template", help="force a template id: " + ", ".join(t["id"] for t in TEMPLATES))
     parser.add_argument("--topic", help="topic hint for the model")
     parser.add_argument("--model", help="Gemini model id (default: gemini-3.8-flash, free tier)")
+    parser.add_argument("--language", default=common.get_env("SCRIPT_LANGUAGE", "en"),
+                        help="script language code: en (default) or ar")
     args = parser.parse_args()
     generate(args)
 

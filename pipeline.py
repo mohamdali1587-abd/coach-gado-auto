@@ -39,6 +39,9 @@ def main() -> None:
     parser.add_argument("--topic", default=None)
     parser.add_argument("--template", default=None)
     parser.add_argument("--voice", default=None)
+    parser.add_argument("--language", default=common.get_env("SCRIPT_LANGUAGE", ""),
+                        help="en or ar; used for the script, the voice and the captions")
+    parser.add_argument("--fill", default=common.get_env("FILL_MODE", "blur"), choices=["blur", "crop"])
     parser.add_argument("--orientation", default=None, choices=["portrait", "landscape"])
     args = parser.parse_args()
 
@@ -46,6 +49,8 @@ def main() -> None:
     offline = ["--offline"] if args.offline else []
 
     generate = [python, "generate_script.py", *offline]
+    if args.language:
+        generate += ["--language", args.language]
     if args.topic:
         generate += ["--topic", args.topic]
     if args.template:
@@ -53,6 +58,8 @@ def main() -> None:
     step("1/6 script", generate)
 
     tts = [python, "tts.py", *offline]
+    if args.language:
+        tts += ["--language", args.language]
     if args.voice:
         tts += ["--voice", args.voice]
     step("2/6 voice", tts)
@@ -62,7 +69,7 @@ def main() -> None:
         fetch += ["--orientation", args.orientation]
     step("3/6 media", fetch)
 
-    step("4/6 video", [python, "build_video.py", *offline, "--ratio", args.ratio])
+    step("4/6 video", [python, "build_video.py", *offline, "--ratio", args.ratio, "--fill", args.fill])
     step("5/6 thumbnail", [python, "thumbnail.py"])
 
     if args.no_upload or args.offline:

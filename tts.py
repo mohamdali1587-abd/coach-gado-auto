@@ -7,6 +7,10 @@ the voice without any manual timing.
 
 Output: output/voice.mp3 and output/subtitles.srt
 
+The voice follows the script language (en or ar). Arabic narration is spoken in
+Egyptian Arabic; Arabic captions are right-to-left, so the burned-in style uses a
+font with Arabic glyphs (DejaVu Sans ships with the workflow image).
+
 Usage:
     python tts.py                      # reads output/script.json
     python tts.py --offline            # silent track + estimated timings, no network
@@ -21,7 +25,13 @@ import re
 
 import common
 
-DEFAULT_VOICE = "en-US-ChristopherNeural"
+# edge-tts voices are free. The script language and the voice have to match, or
+# the captions read one language while the voice speaks another.
+LANGUAGE_VOICES = {
+    "en": "en-US-ChristopherNeural",
+    "ar": "ar-EG-ShakirNeural",
+}
+DEFAULT_VOICE = LANGUAGE_VOICES["en"]
 DEFAULT_RATE = "+8%"
 MAX_CHARS = 26
 MAX_WORDS = 5
@@ -167,7 +177,9 @@ def offline_synthesize(text: str, mp3_path) -> list[dict]:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Create the voice track and the subtitles.")
     parser.add_argument("--script", default=str(common.SCRIPT_PATH), help="input script.json")
-    parser.add_argument("--voice", default=common.get_env("TTS_VOICE", DEFAULT_VOICE))
+    parser.add_argument("--voice", default=common.get_env("TTS_VOICE", ""))
+    parser.add_argument("--language", default=common.get_env("TTS_LANGUAGE", ""),
+                        help="en or ar; picks the voice when --voice is not set")
     parser.add_argument("--rate", default=common.get_env("TTS_RATE", DEFAULT_RATE))
     parser.add_argument("--text-file", help="speak this text file instead of the script")
     parser.add_argument("--offline", action="store_true", help="silent track, no network (testing)")
@@ -175,6 +187,7 @@ def main() -> None:
 
     common.ensure_dirs()
 
+    script = None
     if args.text_file:
         with open(args.text_file, "r", encoding="utf-8") as handle:
             text = handle.read()
@@ -184,7 +197,16 @@ def main() -> None:
             raise SystemExit(f"{args.script} not found. Run generate_script.py first.")
         text = script_text(script)
 
-    common.log(f"voice: {args.voice} at {args.rate}, {common.word_count(text)} words")
+    language = (args.language or (script or {}).get("language") or "en").strip().lower()[:2]
+    voice = args.voice or LANGUAGE_VOICES.get(language, DEFAULT_VOICE)
+    args.voice = voice
+    if language not in LANGUAGE_VOICES:
+        common.warn(f"no voice preset for language {language!r}, using {voice}")
+
+    common.log(
+        f"voice: {args.voice} at {args.rate}, language {language}, "
+        f"{common.word_count(text)} words"
+    )
 
     if args.offline:
         words = offline_synthesize(text, common.VOICE_PATH)
@@ -198,7 +220,13 @@ def main() -> None:
         f"wrote {common.VOICE_PATH.name} ({duration:.1f}s) and {common.SUBS_PATH.name} "
         f"({srt.count('-->')} cues)"
     )
-    print(json.dumps({"duration": round(duration, 2), "cues": srt.count("-->"), "words": len(words)}))
+    print(json.dumps({
+        "duration": round(duration, 2),
+        "cues": srt.count("-->"),
+        "words": len(words),
+        "language": language,
+        "voice": args.voice,
+    }))
 
 
 if __name__ == "__main__":
