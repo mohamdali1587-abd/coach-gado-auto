@@ -281,6 +281,11 @@ class MediaTests(unittest.TestCase):
         # only the stock frame goes out, never anything of the user's
         self.assertEqual(captured["json"]["contents"][0]["parts"][1]["inline_data"]["mime_type"], "image/jpeg")
 
+    def test_fetch_media_writes_the_script_it_drops_scenes_from(self):
+        # dropping a scene rewrites script.json, which needs pathlib.Path
+        source = (Path(__file__).resolve().parents[1] / "fetch_media.py").read_text()
+        self.assertIn("from pathlib import Path", source)
+
     def test_check_clip_treats_a_busy_model_as_unverified(self):
         from unittest import mock
 

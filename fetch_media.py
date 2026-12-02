@@ -21,6 +21,7 @@ import base64
 import json
 import re
 import time
+from pathlib import Path
 
 import requests
 
@@ -48,7 +49,9 @@ PER_PAGE = 15
 CREDITS_PATH = common.MEDIA_DIR / "credits.txt"
 QUALITIES = ("large", "medium", "small", "tiny")
 DEFAULT_MIN_RELEVANCE = 0.5
-MAX_CHECKS_PER_SCENE = 4
+MAX_CHECKS_PER_SCENE = 2
+VISION_MIN_INTERVAL = 5.0
+_last_vision_call = 0.0
 
 # Words that carry no search value in a stock library, and fitness words mapped
 # to the plain term a stock library actually indexes.
@@ -331,9 +334,14 @@ def verify_frame(image_path, visual: str, narration: str, api_key: str,
         }],
         "generationConfig": {"temperature": 0, "responseMimeType": "application/json"},
     }
+    global _last_vision_call
+    wait = VISION_MIN_INTERVAL - (time.time() - _last_vision_call)
+    if wait > 0:
+        time.sleep(wait)  # the free tier has a small per-minute quota
     response = requests.post(
         GEMINI_URL.format(model=model), params={"key": api_key}, json=payload, timeout=timeout
     )
+    _last_vision_call = time.time()
     if response.status_code != 200:
         raise RuntimeError(f"Gemini HTTP {response.status_code}: {response.text[:160]}")
     text = response.json()["candidates"][0]["content"]["parts"][0]["text"]
@@ -361,7 +369,7 @@ def check_clip(clip, frame, visual: str, narration: str, api_key: str,
         except Exception as exc:  # noqa: BLE001 - a busy model is not a verdict
             last_error = exc
             common.warn(f"vision check with {model} failed: {exc}")
-            time.sleep(2)
+            time.sleep(15 if "429" in str(exc) else 4)
     return {"match": False, "shows": "", "why": f"unverified: {last_error}", "unverified": True}
 
 
@@ -440,6 +448,7 @@ def main() -> None:
 
         entry = None
         vision_checks = 0
+        vision_down = False
         for attempt_query in build_queries(visual):
             try:
                 hits = rank_hits(search(attempt_query, api_key), want_portrait)
@@ -492,9 +501,15 @@ def main() -> None:
                         )
                         target.unlink(missing_ok=True)
                         entry = None
+                        if verdict.get("unverified"):
+                            # the checker is down: more clips will not help
+                            vision_down = True
+                            break
                         continue
                 break
             if entry:
+                break
+            if vision_down:
                 break
             common.log(f"scene {index}: nothing relevant for {attempt_query!r}, trying the next query")
 
