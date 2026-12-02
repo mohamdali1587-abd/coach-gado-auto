@@ -17,6 +17,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import re
 import time
@@ -26,12 +27,28 @@ import requests
 import common
 
 SEARCH_URL = "https://pixabay.com/api/videos/"
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+# the same free Gemini key as the script step; used here to look at the footage
+VERIFY_MODELS = ("gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite")
+VERIFY_PROMPT = """You check stock footage for a faceless YouTube channel about home fat-loss workouts.
+
+The scene line the voice says: {narration}
+The footage is supposed to show: {visual}
+
+Look at the image and decide, strictly, whether it shows real footage of that subject.
+- A beach at sunset is not a squat. A woman standing in a room is not a plank.
+- A cartoon, animation, 3D render, screenshot or graphic is not real footage.
+- If you are not sure, answer false.
+
+Answer with JSON only, no markdown:
+{{"match": true or false, "shows": "at most 6 words on what the image actually shows", "why": "at most 12 words"}}"""
 FALLBACK_QUERY = "home workout"
 MAX_BYTES = 60 * 1024 * 1024
 PER_PAGE = 15
 CREDITS_PATH = common.MEDIA_DIR / "credits.txt"
 QUALITIES = ("large", "medium", "small", "tiny")
 DEFAULT_MIN_RELEVANCE = 0.5
+MAX_CHECKS_PER_SCENE = 4
 
 # Words that carry no search value in a stock library, and fitness words mapped
 # to the plain term a stock library actually indexes.
@@ -293,7 +310,62 @@ def write_credits(clips: list[dict]) -> None:
     CREDITS_PATH.write_text("\n".join(lines).strip() + "\n", encoding="utf-8")
 
 
-def save_review_frame(clip, index: int) -> None:
+def verify_frame(image_path, visual: str, narration: str, api_key: str,
+                 model: str = VERIFY_MODELS[0], timeout: int = 60) -> dict:
+    """Ask Gemini to look at one still and say whether it shows the scene.
+
+    The tags on a stock clip are unreliable, so this is the check that keeps a
+    lake out of a video about squats. Only stock footage stills are sent.
+    """
+    payload = {
+        "contents": [{
+            "parts": [
+                {"text": VERIFY_PROMPT.format(narration=narration[:300], visual=visual)},
+                {
+                    "inline_data": {
+                        "mime_type": "image/jpeg",
+                        "data": base64.b64encode(open(image_path, "rb").read()).decode(),
+                    }
+                },
+            ]
+        }],
+        "generationConfig": {"temperature": 0, "responseMimeType": "application/json"},
+    }
+    response = requests.post(
+        GEMINI_URL.format(model=model), params={"key": api_key}, json=payload, timeout=timeout
+    )
+    if response.status_code != 200:
+        raise RuntimeError(f"Gemini HTTP {response.status_code}: {response.text[:160]}")
+    text = response.json()["candidates"][0]["content"]["parts"][0]["text"]
+    match = re.search(r"\{.*\}", text, re.S)
+    if not match:
+        raise RuntimeError(f"Gemini returned no JSON: {text[:120]}")
+    data = json.loads(match.group(0))
+    return {
+        "match": bool(data.get("match")),
+        "shows": str(data.get("shows", ""))[:80],
+        "why": str(data.get("why", ""))[:120],
+    }
+
+
+def check_clip(clip, frame, visual: str, narration: str, api_key: str,
+               attempts: int = 2) -> dict:
+    """Verify one clip, trying the fallback models when one is busy."""
+    last_error = None
+    for attempt in range(attempts):
+        model = VERIFY_MODELS[min(attempt, len(VERIFY_MODELS) - 1)]
+        try:
+            verdict = verify_frame(frame, visual, narration, api_key, model)
+            verdict["model"] = model
+            return verdict
+        except Exception as exc:  # noqa: BLE001 - a busy model is not a verdict
+            last_error = exc
+            common.warn(f"vision check with {model} failed: {exc}")
+            time.sleep(2)
+    return {"match": False, "shows": "", "why": f"unverified: {last_error}", "unverified": True}
+
+
+def save_review_frame(clip, index: int):
     """One still from each clip, so the footage can be checked without watching it."""
     review = common.OUTPUT_DIR / "review"
     review.mkdir(parents=True, exist_ok=True)
@@ -305,8 +377,10 @@ def save_review_frame(clip, index: int) -> None:
                 str(review / f"scene_{index:02d}.jpg"),
             ]
         )
+        return review / f"scene_{index:02d}.jpg"
     except Exception as exc:  # noqa: BLE001 - a missing still must not fail the run
         common.warn(f"scene {index}: could not save a review frame ({exc})")
+        return clip
 
 
 def main() -> None:
@@ -317,6 +391,8 @@ def main() -> None:
     parser.add_argument("--offline", action="store_true", help="generate test clips instead of downloading")
     parser.add_argument("--min-relevance", type=float, default=DEFAULT_MIN_RELEVANCE,
                         help="share of the query words that must appear in the clip tags (0-1)")
+    parser.add_argument("--no-verify", action="store_true",
+                        help="skip the Gemini frame check (it is on when GEMINI_API_KEY is set)")
     parser.add_argument("--keep-missing", action="store_true",
                         help="keep a scene with a dark placeholder instead of dropping it")
     parser.add_argument("--width", type=int, default=1080)
@@ -332,6 +408,8 @@ def main() -> None:
 
     common.ensure_dirs()
     api_key = None if args.offline else common.get_env("PIXABAY_API_KEY", required=True)
+    vision_key = "" if (args.offline or args.no_verify) else common.get_env("GEMINI_API_KEY", "")
+    verify = bool(vision_key)
     want_portrait = args.orientation == "portrait"
 
     manifest = {"orientation": args.orientation, "source": "pixabay", "clips": [], "dropped": []}
@@ -361,6 +439,7 @@ def main() -> None:
             continue
 
         entry = None
+        vision_checks = 0
         for attempt_query in build_queries(visual):
             try:
                 hits = rank_hits(search(attempt_query, api_key), want_portrait)
@@ -399,6 +478,21 @@ def main() -> None:
                     "height": file_info.get("height"),
                     "quality": file_info.get("quality"),
                 }
+                if verify and vision_checks < MAX_CHECKS_PER_SCENE:
+                    vision_checks += 1
+                    frame = save_review_frame(target, index)
+                    verdict = check_clip(target, frame, visual, scene.get("narration", ""), vision_key)
+                    entry["verified"] = bool(verdict.get("match"))
+                    entry["shows"] = verdict.get("shows", "")
+                    entry["verdict"] = verdict.get("why", "")
+                    if not verdict.get("match"):
+                        common.warn(
+                            f"scene {index}: rejected clip {hit.get('id')} - "
+                            f"{verdict.get('shows') or 'no match'} ({verdict.get('why')})"
+                        )
+                        target.unlink(missing_ok=True)
+                        entry = None
+                        continue
                 break
             if entry:
                 break
@@ -418,7 +512,7 @@ def main() -> None:
                 continue
 
         common.log(f"scene {index}: {entry.get('source')} clip for {entry.get('query')!r}")
-        if entry.get("source") == "pixabay":
+        if entry.get("source") == "pixabay" and not verify:
             save_review_frame(target, index)
         manifest["clips"].append(entry)
         kept.append((index, scene, entry))
@@ -455,6 +549,15 @@ def main() -> None:
     write_credits(manifest["clips"])
     missing = [c["scene"] for c in manifest["clips"] if c.get("source") == "placeholder"]
     common.log(f"media ready: {len(manifest['clips'])} clips, placeholders: {missing or 'none'}")
+    for clip in manifest["clips"]:
+        if "verified" in clip:
+            state = "pass" if clip["verified"] else "fail"
+            common.log(
+                f"vision {state}: scene {clip['scene']} {clip.get('page')} "
+                f"shows {clip.get('shows') or '?'!r} - {clip.get('verdict', '')}"
+            )
+    for drop in manifest["dropped"]:
+        common.log(f"vision: dropped scene {drop['scene']} ({drop['visual']!r})")
     print(json.dumps({
         "clips": len(manifest["clips"]),
         "placeholders": missing,

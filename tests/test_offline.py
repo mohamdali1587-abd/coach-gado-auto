@@ -250,6 +250,47 @@ class MediaTests(unittest.TestCase):
         self.assertFalse(fetch_media.is_blocked(film))
         self.assertGreaterEqual(fetch_media.relevance(film, "plank workout"), fetch_media.DEFAULT_MIN_RELEVANCE)
 
+    def test_verify_frame_reads_the_verdict(self):
+        from unittest import mock
+        from pathlib import Path as _Path
+        import tempfile
+
+        captured = {}
+
+        class FakeResponse:
+            status_code = 200
+            text = ""
+
+            def json(self_inner):
+                return {"candidates": [{"content": {"parts": [{"text":
+                        '{"match": true, "shows": "woman squatting", "why": "a squat"}'}]}}]}
+
+        def fake_post(url, params=None, json=None, timeout=None, **kwargs):
+            captured["url"] = url
+            captured["json"] = json
+            return FakeResponse()
+
+        with tempfile.TemporaryDirectory() as folder:
+            image = _Path(folder) / "frame.jpg"
+            image.write_bytes(b"\xff\xd8\xff")
+            with mock.patch.object(fetch_media.requests, "post", side_effect=fake_post):
+                verdict = fetch_media.verify_frame(image, "bodyweight squat", "do squats", "KEY")
+        self.assertTrue(verdict["match"])
+        self.assertEqual(verdict["shows"], "woman squatting")
+        self.assertIn("gemini-3.8-flash", captured["url"])
+        # only the stock frame goes out, never anything of the user's
+        self.assertEqual(captured["json"]["contents"][0]["parts"][1]["inline_data"]["mime_type"], "image/jpeg")
+
+    def test_check_clip_treats_a_busy_model_as_unverified(self):
+        from unittest import mock
+
+        with mock.patch.object(fetch_media, "verify_frame", side_effect=RuntimeError("Gemini HTTP 503")), \
+                mock.patch.object(fetch_media.time, "sleep"):
+            verdict = fetch_media.check_clip("clip.mp4", "frame.jpg", "squat", "line", "KEY")
+        self.assertFalse(verdict["match"])
+        self.assertTrue(verdict.get("unverified"))
+        self.assertIn("503", verdict["why"])
+
     def test_search_asks_for_real_footage_only(self):
         from unittest import mock
 
