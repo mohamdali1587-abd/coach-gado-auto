@@ -38,10 +38,13 @@ VERIFY_PROMPT = """You check stock footage for a faceless YouTube channel about 
 The scene line the voice says: {narration}
 The footage is supposed to show: {visual}
 
-Look at the image and decide, strictly, whether it shows real footage of that subject.
-- A beach at sunset is not a squat. A woman standing in a room is not a plank.
-- A cartoon, animation, 3D render, screenshot or graphic is not real footage.
-- If you are not sure, answer false.
+Look at the image and decide whether it is honest footage for that scene line.
+- Accept when the image clearly illustrates the line, even if the subject is not
+  word for word what the hint says (a food scale for "weigh your portions" is fine,
+  a bowl of oats for "cheap protein" is fine).
+- Reject when the image is unrelated to the line, or is a cartoon, animation,
+  3D render, screenshot, slideshow or graphic.
+- Reject when you are not sure it illustrates the line.
 
 Answer with JSON only, no markdown:
 {{"match": true or false, "shows": "at most 6 words on what the image actually shows", "why": "at most 12 words"}}"""
@@ -51,7 +54,7 @@ PER_PAGE = 15
 CREDITS_PATH = common.MEDIA_DIR / "credits.txt"
 QUALITIES = ("large", "medium", "small", "tiny")
 DEFAULT_MIN_RELEVANCE = 0.5
-MAX_CHECKS_PER_SCENE = 3
+MAX_CHECKS_PER_SCENE = 4
 VISION_MIN_INTERVAL = 20.0
 _last_vision_call = 0.0
 
@@ -121,12 +124,12 @@ def build_queries(visual: str, limit: int = 4) -> list[str]:
     words = keywords(visual)
     candidates: list[str] = []
     if words:
+        # the subject is usually the last word ("kitchen food scale" -> scale)
+        candidates.append(words[-1])
         candidates.append(" ".join(words[:2]))
         if len(words) > 2:
             candidates.append(" ".join(words[:3]))
         candidates.append(words[0])
-        if len(words) > 2 and words[-1] not in candidates:
-            candidates.append(words[-1])
     else:
         candidates.append(FALLBACK_QUERY)
     ordered: list[str] = []

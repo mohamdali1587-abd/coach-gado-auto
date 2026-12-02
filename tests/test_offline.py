@@ -232,7 +232,9 @@ class MediaTests(unittest.TestCase):
 
     def test_build_queries_prefers_short_terms(self):
         queries = fetch_media.build_queries("woman stretching after calm workout")
-        self.assertEqual(queries[0], "stretching workout")
+        # the subject word comes first, then the two-word phrase
+        self.assertEqual(queries[0], "workout")
+        self.assertIn("stretching workout", queries)
         self.assertTrue(all(len(q.split()) <= 3 for q in queries))
         # a scene never falls back to a generic query: that is how a lake ends up
         # in a video about squats
