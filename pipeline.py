@@ -42,6 +42,8 @@ def main() -> None:
     parser.add_argument("--language", default=common.get_env("SCRIPT_LANGUAGE", ""),
                         help="en or ar; used for the script, the voice and the captions")
     parser.add_argument("--fill", default=common.get_env("FILL_MODE", "blur"), choices=["blur", "crop"])
+    parser.add_argument("--sample-script", action="store_true",
+                        help="use the built-in sample script instead of Gemini (real voice, real footage)")
     parser.add_argument("--orientation", default=None, choices=["portrait", "landscape"])
     args = parser.parse_args()
 
@@ -49,6 +51,8 @@ def main() -> None:
     offline = ["--offline"] if args.offline else []
 
     generate = [python, "generate_script.py", *offline]
+    if args.sample_script and "--offline" not in generate:
+        generate += ["--offline"]
     if args.language:
         generate += ["--language", args.language]
     if args.topic:

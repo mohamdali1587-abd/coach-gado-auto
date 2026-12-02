@@ -175,6 +175,7 @@ python -m unittest discover -s tests -t . -v
 | --- | --- |
 | `Missing environment variable GEMINI_API_KEY` | ضيف السر في المستودع أو export محليًا |
 | `Gemini HTTP 429` | تعدّيت الحد المجاني اليومي — استنى يوم أو غيّر الموديل بـ `--model` |
+| `Gemini HTTP 503` | السيرفر مزحوم مؤقتًا (مش مشكلة في الكود) — أعد التشغيل بعد شوية. للتجربة من غير Gemini: Run workflow بـ `script_source: sample` |
 | `Pixabay rate limit hit` | أكتر من ١٠٠ طلب في الدقيقة — استنى دقيقة وأعد التشغيل |
 | `Gemini HTTP 404` أو موديل مش موجود | جوجل بتغيّر أسماء الموديلات؛ شوف [الصفحة دي](https://ai.google.dev/gemini-api/docs/models) واستخدم `--model` بالاسم الحالي (الافتراضي `gemini-3.8-flash` ومجاني) |
 | `Pixabay rejected the key` | المفتاح غلط أو لسه متفعّلش من صفحة الـ API |

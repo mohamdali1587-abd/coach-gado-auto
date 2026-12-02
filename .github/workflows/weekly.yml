@@ -16,6 +16,11 @@ on:
         type: choice
         options: ["both", "16x9", "9x16"]
         default: "both"
+      script_source:
+        description: "Script source (sample = no Gemini call, for testing the rest)"
+        type: choice
+        options: ["gemini", "sample"]
+        default: "gemini"
       language:
         description: "Script, voice and caption language"
         type: choice
@@ -91,6 +96,7 @@ jobs:
           YOUTUBE_CLIENT_SECRET_B64: ${{ secrets.YOUTUBE_CLIENT_SECRET_B64 }}
           YOUTUBE_TOKEN_B64: ${{ secrets.YOUTUBE_TOKEN_B64 }}
           SCRIPT_LANGUAGE: ${{ github.event.inputs.language || vars.SCRIPT_LANGUAGE || 'en' }}
+          SCRIPT_SOURCE: ${{ github.event.inputs.script_source || 'gemini' }}
           TTS_VOICE: ${{ vars.TTS_VOICE }}
           FILL_MODE: ${{ vars.FILL_MODE || 'blur' }}
           PRIVACY_STATUS: ${{ github.event.inputs.privacy || 'private' }}
@@ -101,6 +107,7 @@ jobs:
           args=(--privacy "$PRIVACY_STATUS" --ratio "$RATIO")
           if [ -n "$TOPIC_HINT" ]; then args+=(--topic "$TOPIC_HINT"); fi
           if [ "$DO_UPLOAD" = "false" ]; then args+=(--no-upload); fi
+          if [ "$SCRIPT_SOURCE" = "sample" ]; then args+=(--sample-script); fi
           python pipeline.py "${args[@]}"
 
       - name: Keep the output for review
