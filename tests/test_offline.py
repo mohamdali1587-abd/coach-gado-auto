@@ -86,7 +86,7 @@ class ScriptTests(unittest.TestCase):
             "Your training is consistent, your food is clean, and the scale hasn't moved in three weeks.",
         )
         self.assertIn("not medical advice", clean["description"].lower())
-        self.assertFalse(common.content_flags(clean))
+        self.assertFalse(generate_script.content_flags(clean))
 
     def test_plain_text_script_is_parsed(self):
         text = """Title: Why your fat loss stalls at home
