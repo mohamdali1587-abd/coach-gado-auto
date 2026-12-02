@@ -51,7 +51,7 @@ PER_PAGE = 15
 CREDITS_PATH = common.MEDIA_DIR / "credits.txt"
 QUALITIES = ("large", "medium", "small", "tiny")
 DEFAULT_MIN_RELEVANCE = 0.5
-MAX_CHECKS_PER_SCENE = 2
+MAX_CHECKS_PER_SCENE = 3
 VISION_MIN_INTERVAL = 20.0
 _last_vision_call = 0.0
 
@@ -112,7 +112,7 @@ BLOCKED_WORDS = {
 }
 
 
-def build_queries(visual: str, limit: int = 3) -> list[str]:
+def build_queries(visual: str, limit: int = 4) -> list[str]:
     """Short, specific queries first, then a broad fallback.
 
     Stock libraries match tags, not sentences: "tired person sitting on an
@@ -125,6 +125,8 @@ def build_queries(visual: str, limit: int = 3) -> list[str]:
         if len(words) > 2:
             candidates.append(" ".join(words[:3]))
         candidates.append(words[0])
+        if len(words) > 2 and words[-1] not in candidates:
+            candidates.append(words[-1])
     else:
         candidates.append(FALLBACK_QUERY)
     ordered: list[str] = []
@@ -489,7 +491,16 @@ def main() -> None:
                     "height": file_info.get("height"),
                     "quality": file_info.get("quality"),
                 }
-                if verify and vision_checks < MAX_CHECKS_PER_SCENE:
+                if verify and vision_checks >= MAX_CHECKS_PER_SCENE:
+                    common.warn(
+                        f"scene {index}: out of frame-check budget; dropping the scene "
+                        "rather than using an unchecked clip"
+                    )
+                    target.unlink(missing_ok=True)
+                    entry = None
+                    vision_down = True
+                    break
+                if verify:
                     vision_checks += 1
                     frame = save_review_frame(target, index)
                     verdict = check_clip(target, frame, visual, scene.get("narration", ""), vision_key)
