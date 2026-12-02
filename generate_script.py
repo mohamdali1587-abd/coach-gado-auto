@@ -152,9 +152,13 @@ Hard rules:
 - Each scene has ONE idea. The first scene is the hook and must name the problem in one sentence.
 - End with a small action for this week and a subscribe line.
 - Never invent studies, doctors, or statistics.
-- "visual" is 2 to 4 plain stock-footage search words, for example "squat mat",
-  "walking outdoors", "measuring tape". No people words (man, woman, person),
-  no camera directions, no sentences. Stock libraries only find simple words.
+- "visual" is 2 to 4 plain stock-footage search words naming something a free
+  stock library actually has: an exercise (squat, plank, stretching, dumbbell,
+  walking, jumping rope), gym or home equipment (dumbbell, exercise mat,
+  treadmill), or simple food (eggs, oats, chicken breast, salad).
+  Never name an abstract prop the library will not have (calendar, notebook,
+  food scale, towel, planner, chart). No people words, no camera directions,
+  no sentences.
 """
 
 

@@ -54,7 +54,7 @@ PER_PAGE = 15
 CREDITS_PATH = common.MEDIA_DIR / "credits.txt"
 QUALITIES = ("large", "medium", "small", "tiny")
 DEFAULT_MIN_RELEVANCE = 0.5
-MAX_CHECKS_PER_SCENE = 4
+MAX_CHECKS_PER_SCENE = 5
 VISION_MIN_INTERVAL = 20.0
 _last_vision_call = 0.0
 
