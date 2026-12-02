@@ -277,7 +277,7 @@ class MediaTests(unittest.TestCase):
                 verdict = fetch_media.verify_frame(image, "bodyweight squat", "do squats", "KEY")
         self.assertTrue(verdict["match"])
         self.assertEqual(verdict["shows"], "woman squatting")
-        self.assertIn("gemini-3.8-flash", captured["url"])
+        self.assertIn(fetch_media.VERIFY_MODELS[0], captured["url"])
         # only the stock frame goes out, never anything of the user's
         self.assertEqual(captured["json"]["contents"][0]["parts"][1]["inline_data"]["mime_type"], "image/jpeg")
 
