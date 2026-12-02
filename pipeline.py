@@ -42,6 +42,8 @@ def main() -> None:
     parser.add_argument("--language", default=common.get_env("SCRIPT_LANGUAGE", ""),
                         help="en or ar; used for the script, the voice and the captions")
     parser.add_argument("--fill", default=common.get_env("FILL_MODE", "blur"), choices=["blur", "crop"])
+    parser.add_argument("--scenes", type=int, default=int(common.get_env("SCENES", "0") or 0),
+                        help="trim the script to this many scenes (keeps the hook and the ending)")
     parser.add_argument("--sample-script", action="store_true",
                         help="use the built-in sample script instead of Gemini (real voice, real footage)")
     parser.add_argument("--orientation", default=None, choices=["portrait", "landscape"])
@@ -60,6 +62,15 @@ def main() -> None:
     if args.template:
         generate += ["--template", args.template]
     step("1/6 script", generate)
+
+    if args.scenes and 2 <= args.scenes < 12:
+        script = common.load_json(common.SCRIPT_PATH) or {}
+        scenes = script.get("scenes") or []
+        if len(scenes) > args.scenes:
+            keep = scenes[: args.scenes - 1] + [scenes[-1]]
+            script["scenes"] = keep
+            common.save_json(common.SCRIPT_PATH, script)
+            common.log(f"trimmed the script to {len(keep)} scenes for a shorter build")
 
     fetch = [python, "fetch_media.py", *offline]
     if args.orientation:

@@ -21,6 +21,10 @@ on:
         type: choice
         options: ["gemini", "sample"]
         default: "gemini"
+      scenes:
+        description: "Trim the script to this many scenes (empty = as written)"
+        type: string
+        default: ""
       language:
         description: "Script, voice and caption language"
         type: choice
@@ -97,6 +101,7 @@ jobs:
           YOUTUBE_TOKEN_B64: ${{ secrets.YOUTUBE_TOKEN_B64 }}
           SCRIPT_LANGUAGE: ${{ github.event.inputs.language || vars.SCRIPT_LANGUAGE || 'en' }}
           SCRIPT_SOURCE: ${{ github.event.inputs.script_source || 'gemini' }}
+          SCENES: ${{ github.event.inputs.scenes }}
           TTS_VOICE: ${{ vars.TTS_VOICE }}
           FILL_MODE: ${{ vars.FILL_MODE || 'blur' }}
           PRIVACY_STATUS: ${{ github.event.inputs.privacy || 'private' }}

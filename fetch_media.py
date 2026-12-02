@@ -50,7 +50,7 @@ CREDITS_PATH = common.MEDIA_DIR / "credits.txt"
 QUALITIES = ("large", "medium", "small", "tiny")
 DEFAULT_MIN_RELEVANCE = 0.5
 MAX_CHECKS_PER_SCENE = 2
-VISION_MIN_INTERVAL = 10.0
+VISION_MIN_INTERVAL = 20.0
 _last_vision_call = 0.0
 
 # Words that carry no search value in a stock library, and fitness words mapped
