@@ -77,6 +77,34 @@ class ScriptTests(unittest.TestCase):
         self.assertTrue(script["hashtags"][0].startswith("#"))
         self.assertEqual(script["scenes"][0]["visual"], "home workout bodyweight")
 
+    def test_script_file_keeps_the_wording(self):
+        script = generate_script.load_script_file("scripts/coach-gado-001.json")
+        clean = generate_script.normalize_script(script)
+        self.assertEqual(len(clean["scenes"]), 5)
+        self.assertEqual(
+            clean["scenes"][0]["narration"],
+            "Your training is consistent, your food is clean, and the scale hasn't moved in three weeks.",
+        )
+        self.assertIn("not medical advice", clean["description"].lower())
+        self.assertFalse(common.content_flags(clean))
+
+    def test_plain_text_script_is_parsed(self):
+        text = """Title: Why your fat loss stalls at home
+Scene 1: Your training is consistent.
+Visual: bathroom scale
+Scene 2: That is a measurement problem.
+Visual: walking outdoors
+"""
+        parsed = generate_script.parse_script_text(text)
+        self.assertEqual(parsed["title"], "Why your fat loss stalls at home")
+        self.assertEqual(len(parsed["scenes"]), 2)
+        self.assertEqual(parsed["scenes"][0]["narration"], "Your training is consistent.")
+        self.assertEqual(parsed["scenes"][1]["visual"], "walking outdoors")
+
+    def test_missing_script_file_is_a_clear_error(self):
+        with self.assertRaises(SystemExit):
+            generate_script.load_script_file("scripts/does-not-exist.json")
+
     def test_pick_template_unknown(self):
         with self.assertRaises(SystemExit):
             generate_script.pick_template({"templates": []}, "does-not-exist")

@@ -1,0 +1,42 @@
+{
+  "id": "coach-gado-001",
+  "title": "Why your fat loss stalls at home",
+  "description": "Your training is consistent and your food is clean, so why is the scale stuck? Most home fat-loss stalls are a measurement problem, not an effort problem. This week, measure one thing for three days and compare it to what you thought you were doing. Calm, no hype, no promises.",
+  "tags": [
+    "fat loss",
+    "home workout",
+    "plateau",
+    "steps",
+    "fat loss tips",
+    "home training",
+    "measurement",
+    "calm fitness"
+  ],
+  "hashtags": [
+    "#fatloss",
+    "#homeworkout",
+    "#fitness"
+  ],
+  "scenes": [
+    {
+      "narration": "Your training is consistent, your food is clean, and the scale hasn't moved in three weeks.",
+      "visual": "bathroom scale"
+    },
+    {
+      "narration": "That usually isn't a plateau. It's a measurement problem.",
+      "visual": "walking outdoors"
+    },
+    {
+      "narration": "At home you move less than you think, and you eat more than you count. Both hide in the same place.",
+      "visual": "kitchen cooking"
+    },
+    {
+      "narration": "This week, measure one thing for three days. Your steps, or your food. One, not both.",
+      "visual": "writing notebook"
+    },
+    {
+      "narration": "Then compare it to what you thought you were doing. That gap is what you fix, not your effort.",
+      "visual": "squat workout"
+    }
+  ]
+}

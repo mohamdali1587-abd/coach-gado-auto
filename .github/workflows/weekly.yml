@@ -17,10 +17,10 @@ on:
         options: ["both", "16x9", "9x16"]
         default: "both"
       script_source:
-        description: "Script source (sample = no Gemini call, for testing the rest)"
+        description: "Script source: file = the script in the repo (default)"
         type: choice
-        options: ["gemini", "sample"]
-        default: "gemini"
+        options: ["file", "gemini", "sample"]
+        default: "file"
       scenes:
         description: "Trim the script to this many scenes (empty = as written)"
         type: string
@@ -100,7 +100,8 @@ jobs:
           YOUTUBE_CLIENT_SECRET_B64: ${{ secrets.YOUTUBE_CLIENT_SECRET_B64 }}
           YOUTUBE_TOKEN_B64: ${{ secrets.YOUTUBE_TOKEN_B64 }}
           SCRIPT_LANGUAGE: ${{ github.event.inputs.language || vars.SCRIPT_LANGUAGE || 'en' }}
-          SCRIPT_SOURCE: ${{ github.event.inputs.script_source || 'gemini' }}
+          SCRIPT_SOURCE: ${{ github.event.inputs.script_source || 'file' }}
+          SCRIPT_FILE: ${{ vars.SCRIPT_FILE || 'scripts/coach-gado-001.json' }}
           SCENES: ${{ github.event.inputs.scenes }}
           TTS_VOICE: ${{ vars.TTS_VOICE }}
           FILL_MODE: ${{ vars.FILL_MODE || 'blur' }}
@@ -113,6 +114,11 @@ jobs:
           if [ -n "$TOPIC_HINT" ]; then args+=(--topic "$TOPIC_HINT"); fi
           if [ "$DO_UPLOAD" = "false" ]; then args+=(--no-upload); fi
           if [ "$SCRIPT_SOURCE" = "sample" ]; then args+=(--sample-script); fi
+          if [ "$SCRIPT_SOURCE" = "gemini" ]; then
+            unset SCRIPT_FILE   # let Gemini write the script
+          else
+            args+=(--script-file "$SCRIPT_FILE")
+          fi
           python pipeline.py "${args[@]}"
 
       - name: Keep the output for review

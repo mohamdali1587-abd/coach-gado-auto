@@ -44,6 +44,8 @@ def main() -> None:
     parser.add_argument("--fill", default=common.get_env("FILL_MODE", "blur"), choices=["blur", "crop"])
     parser.add_argument("--scenes", type=int, default=int(common.get_env("SCENES", "0") or 0),
                         help="trim the script to this many scenes (keeps the hook and the ending)")
+    parser.add_argument("--script-file", default=common.get_env("SCRIPT_FILE", ""),
+                        help="hand-written script to build instead of calling Gemini")
     parser.add_argument("--sample-script", action="store_true",
                         help="use the built-in sample script instead of Gemini (real voice, real footage)")
     parser.add_argument("--orientation", default=None, choices=["portrait", "landscape"])
@@ -53,6 +55,8 @@ def main() -> None:
     offline = ["--offline"] if args.offline else []
 
     generate = [python, "generate_script.py", *offline]
+    if args.script_file:
+        generate += ["--script-file", args.script_file]
     if args.sample_script and "--offline" not in generate:
         generate += ["--offline"]
     if args.language:

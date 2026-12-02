@@ -25,6 +25,8 @@ import time
 
 import requests
 
+from pathlib import Path
+
 import common
 
 API_ROOT = "https://generativelanguage.googleapis.com/v1beta/models"
@@ -387,6 +389,53 @@ def sample_script(template: dict) -> dict:
     return normalize_script(script)
 
 
+def parse_script_text(text: str) -> dict:
+    """Read a hand-written script: a Title line, then Scene N: lines and Visual: hints.
+
+    The narration is kept word for word; only the visual hint is turned into
+    stock search words later.
+    """
+    title = ""
+    scenes: list[dict] = []
+    current = None
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        low = line.lower()
+        if low.startswith("title:"):
+            title = line.split(":", 1)[1].strip()
+            continue
+        found = re.match(r"scene\s+\d+\s*[:\-]\s*(.*)", line, re.I)
+        if found:
+            current = {"narration": found.group(1).strip(), "visual": ""}
+            scenes.append(current)
+            continue
+        if low.startswith("visual"):
+            hint = line.split(":", 1)[1].strip() if ":" in line else ""
+            if current is not None:
+                current["visual"] = hint
+            continue
+        if current is not None and not current["visual"]:
+            current["narration"] = f"{current['narration']} {line}".strip()
+    return {"title": title, "scenes": scenes}
+
+
+def load_script_file(path: str) -> dict:
+    """A script written by hand, as JSON or as plain text."""
+    file_path = Path(path)
+    if not file_path.exists():
+        raise SystemExit(f"script file {path} not found")
+    text = file_path.read_text(encoding="utf-8")
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        data = parse_script_text(text)
+    if not data.get("scenes"):
+        raise SystemExit(f"script file {path} has no scenes")
+    return data
+
+
 def generate(args) -> dict:
     history = common.load_history()
     template = pick_template(history, args.template)
@@ -394,6 +443,18 @@ def generate(args) -> dict:
     if args.offline:
         script = sample_script(template)
         common.log("offline mode: using the built-in sample script")
+    elif args.script_file:
+        raw = load_script_file(args.script_file)
+        script = normalize_script(raw)
+        flags = content_flags(script)
+        if flags:
+            raise SystemExit(
+                f"script file {args.script_file} breaks the channel rules: {', '.join(flags)}"
+            )
+        common.log(
+            f"script from file {args.script_file}: {len(script['scenes'])} scenes, "
+            f"{common.word_count(' '.join(sc['narration'] for sc in script['scenes']))} words"
+        )
     else:
         api_key = common.get_env("GEMINI_API_KEY", required=True)
         models = [args.model] if args.model else list(DEFAULT_MODELS)
@@ -463,6 +524,8 @@ def generate(args) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate the video script with Gemini.")
+    parser.add_argument("--script-file", default=common.get_env("SCRIPT_FILE", ""),
+                        help="use this hand-written script (JSON or text) instead of Gemini")
     parser.add_argument("--offline", action="store_true", help="use the built-in sample script, no API key")
     parser.add_argument("--template", help="force a template id: " + ", ".join(t["id"] for t in TEMPLATES))
     parser.add_argument("--topic", help="topic hint for the model")
