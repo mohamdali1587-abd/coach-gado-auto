@@ -233,11 +233,62 @@ class MediaTests(unittest.TestCase):
     def test_build_queries_prefers_short_terms(self):
         queries = fetch_media.build_queries("woman stretching after calm workout")
         self.assertEqual(queries[0], "stretching workout")
-        self.assertEqual(queries[-1], fetch_media.FALLBACK_QUERY)
         self.assertTrue(all(len(q.split()) <= 3 for q in queries))
+        # a scene never falls back to a generic query: that is how a lake ends up
+        # in a video about squats
+        self.assertNotIn(fetch_media.FALLBACK_QUERY, queries)
 
     def test_build_queries_falls_back_when_visual_is_empty(self):
         self.assertEqual(fetch_media.build_queries(""), [fetch_media.FALLBACK_QUERY])
+        self.assertEqual(fetch_media.build_queries("a person"), [fetch_media.FALLBACK_QUERY])
+
+    def test_animated_clips_are_rejected(self):
+        skeleton = {"type": "animation", "tags": "plank, workout", "pageURL": "https://pixabay.com/videos/id-9/"}
+        self.assertTrue(fetch_media.is_blocked(skeleton))
+        self.assertEqual(fetch_media.relevance(skeleton, "plank workout"), 0.0)
+        film = {"type": "film", "tags": "plank, workout", "pageURL": "https://pixabay.com/videos/id-10/"}
+        self.assertFalse(fetch_media.is_blocked(film))
+        self.assertGreaterEqual(fetch_media.relevance(film, "plank workout"), fetch_media.DEFAULT_MIN_RELEVANCE)
+
+    def test_search_asks_for_real_footage_only(self):
+        from unittest import mock
+
+        captured = {}
+
+        class FakeResponse:
+            status_code = 200
+            text = ""
+
+            def json(self_inner):
+                return {"totalHits": 0, "hits": []}
+
+        def fake_get(url, params=None, timeout=None, **kwargs):
+            captured["params"] = params
+            return FakeResponse()
+
+        with mock.patch.object(fetch_media.requests, "get", side_effect=fake_get):
+            fetch_media.search("squat", "KEY123")
+        self.assertEqual(captured["params"]["video_type"], "film")
+
+    def test_relevance_needs_the_clip_title_to_match(self):
+        mushroom = {
+            "tags": "walking, outdoors, forest, nature",
+            "pageURL": "https://pixabay.com/videos/mushroom-forest-nature-777/",
+        }
+        self.assertEqual(fetch_media.relevance(mushroom, "walking outdoors"), 0.0)
+        walker = {
+            "tags": "walking, outdoors, park",
+            "pageURL": "https://pixabay.com/videos/woman-walking-outdoors-778/",
+        }
+        self.assertGreaterEqual(fetch_media.relevance(walker, "walking outdoors"),
+                                fetch_media.DEFAULT_MIN_RELEVANCE)
+
+    def test_cartoon_clips_are_rejected(self):
+        rabbit = {
+            "tags": "workout, gym, dumbbell",
+            "pageURL": "https://pixabay.com/videos/cartoon-rabbit-gym-555/",
+        }
+        self.assertEqual(fetch_media.relevance(rabbit, "workout home"), 0.0)
 
     def test_relevance_uses_the_clip_tags(self):
         workout = {"tags": "gym, workout, squat, fitness", "pageURL": "https://pixabay.com/videos/id-1/"}

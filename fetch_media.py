@@ -103,7 +103,8 @@ def build_queries(visual: str, limit: int = 3) -> list[str]:
         if len(words) > 2:
             candidates.append(" ".join(words[:3]))
         candidates.append(words[0])
-    candidates.append(FALLBACK_QUERY)
+    else:
+        candidates.append(FALLBACK_QUERY)
     ordered: list[str] = []
     for query in candidates:
         # a mapped word can repeat ("measuring" + "measuring tape")
@@ -335,6 +336,7 @@ def main() -> None:
 
     manifest = {"orientation": args.orientation, "source": "pixabay", "clips": [], "dropped": []}
     kept: list[tuple[int, dict, dict]] = []
+    used_ids: set = set()
     total_words = sum(common.word_count(s.get("narration", "")) for s in scenes) or 1
 
     for index, scene in enumerate(scenes, start=1):
@@ -372,6 +374,8 @@ def main() -> None:
                 f"scene {index}: {len(hits)} hits for {attempt_query!r}, {len(relevant)} relevant"
             )
             for score, hit in relevant[:4]:
+                if hit.get("id") in used_ids:
+                    continue  # the same clip twice in one video looks like a mistake
                 file_info = pick_best_file(hit_files(hit), want_portrait)
                 if not file_info:
                     continue
@@ -380,6 +384,7 @@ def main() -> None:
                 except Exception as exc:  # noqa: BLE001 - try the next clip
                     common.warn(f"scene {index}: download failed ({exc})")
                     continue
+                used_ids.add(hit.get("id"))
                 entry = {
                     "scene": index,
                     "path": target.name,
