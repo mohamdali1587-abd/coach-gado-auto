@@ -30,7 +30,9 @@ import common
 SEARCH_URL = "https://pixabay.com/api/videos/"
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 # the same free Gemini key as the script step; used here to look at the footage
-VERIFY_MODELS = ("gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite")
+# the lite model first: it has the most generous free quota, and this check is
+# a small yes/no on one image
+VERIFY_MODELS = ("gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash")
 VERIFY_PROMPT = """You check stock footage for a faceless YouTube channel about home fat-loss workouts.
 
 The scene line the voice says: {narration}
