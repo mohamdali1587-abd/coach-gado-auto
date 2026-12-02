@@ -127,6 +127,9 @@ def slug_words(hit: dict) -> list[str]:
 
 
 def is_blocked(hit: dict) -> bool:
+    """Reject animated and graphic clips: this channel uses real footage only."""
+    if str(hit.get("type") or "").lower() == "animation":
+        return True
     text = f"{hit.get('tags', '')} {' '.join(slug_words(hit))}".lower()
     words = set(re.findall(r"[a-z0-9]+", text))
     return bool(words & BLOCKED_WORDS)
@@ -227,7 +230,7 @@ def search(query: str, api_key: str, per_page: int = PER_PAGE) -> list[dict]:
         params={
             "key": api_key,
             "q": query[:100],
-            "video_type": "all",
+            "video_type": "film",
             "safesearch": "true",
             "order": "popular",
             "per_page": max(3, min(int(per_page), 200)),
@@ -287,6 +290,22 @@ def write_credits(clips: list[dict]) -> None:
             f"Scene {clip['scene']:02d}: {clip.get('author') or 'Pixabay contributor'} — {clip.get('page') or 'https://pixabay.com/videos/'}"
         )
     CREDITS_PATH.write_text("\n".join(lines).strip() + "\n", encoding="utf-8")
+
+
+def save_review_frame(clip, index: int) -> None:
+    """One still from each clip, so the footage can be checked without watching it."""
+    review = common.OUTPUT_DIR / "review"
+    review.mkdir(parents=True, exist_ok=True)
+    try:
+        common.run(
+            [
+                "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                "-ss", "1", "-i", str(clip), "-frames:v", "1", "-vf", "scale=480:-2",
+                str(review / f"scene_{index:02d}.jpg"),
+            ]
+        )
+    except Exception as exc:  # noqa: BLE001 - a missing still must not fail the run
+        common.warn(f"scene {index}: could not save a review frame ({exc})")
 
 
 def main() -> None:
@@ -394,6 +413,8 @@ def main() -> None:
                 continue
 
         common.log(f"scene {index}: {entry.get('source')} clip for {entry.get('query')!r}")
+        if entry.get("source") == "pixabay":
+            save_review_frame(target, index)
         manifest["clips"].append(entry)
         kept.append((index, scene, entry))
         time.sleep(1.2)
