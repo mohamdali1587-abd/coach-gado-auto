@@ -83,6 +83,13 @@ def keywords(visual: str) -> list[str]:
     return out
 
 
+# A clip whose own title or tags say this is not real footage of the scene.
+BLOCKED_WORDS = {
+    "cartoon", "animation", "animated", "anime", "cgi", "3d", "mascot",
+    "illustration", "drawing", "render", "toy", "character", "emoji", "sticker",
+}
+
+
 def build_queries(visual: str, limit: int = 3) -> list[str]:
     """Short, specific queries first, then a broad fallback.
 
@@ -99,10 +106,30 @@ def build_queries(visual: str, limit: int = 3) -> list[str]:
     candidates.append(FALLBACK_QUERY)
     ordered: list[str] = []
     for query in candidates:
-        query = query.strip()
+        # a mapped word can repeat ("measuring" + "measuring tape")
+        query = " ".join(dict.fromkeys(query.split())).strip()
         if query and query not in ordered:
             ordered.append(query)
     return ordered[:limit]
+
+
+def slug_words(hit: dict) -> list[str]:
+    """The words in the clip's own title, taken from its page address.
+
+    Pixabay titles a clip by its subject ("mushroom-forest-nature-12345"), so
+    the title says what the footage actually shows, while the tags often carry
+    every word the uploader wanted to be found under.
+    """
+    page = str(hit.get("pageURL") or "")
+    path = page.rstrip("/").rsplit("/", 1)[-1]
+    words = [w for w in re.findall(r"[a-z]+", path.lower()) if w not in ("id", "video", "videos")]
+    return words
+
+
+def is_blocked(hit: dict) -> bool:
+    text = f"{hit.get('tags', '')} {' '.join(slug_words(hit))}".lower()
+    words = set(re.findall(r"[a-z0-9]+", text))
+    return bool(words & BLOCKED_WORDS)
 
 
 def relevance(hit: dict, query: str) -> float:
@@ -112,11 +139,18 @@ def relevance(hit: dict, query: str) -> float:
     query, so a clip is only used when its own tags support the scene.
     """
     terms = [t for t in re.findall(r"[a-z0-9]+", (query or "").lower()) if t]
-    if not terms:
+    if not terms or is_blocked(hit):
         return 0.0
-    text = f"{hit.get('tags', '')} {hit.get('pageURL', '')} {hit.get('type', '')}".lower()
-    matched = sum(1 for term in terms if term in text)
-    return matched / len(terms)
+    title = slug_words(hit)
+    tags = [t for t in re.findall(r"[a-z0-9]+", str(hit.get("tags", "")).lower()) if t]
+    tag_score = sum(1 for term in terms if term in tags) / len(terms)
+    if not title:
+        # some pages carry no readable title; the tags are all we have
+        return tag_score
+    title_score = sum(1 for term in terms if term in title) / len(terms)
+    if title_score == 0:
+        return 0.0
+    return round(0.65 * title_score + 0.35 * tag_score, 3)
 
 
 def hit_files(hit: dict) -> list[dict]:
@@ -263,6 +297,8 @@ def main() -> None:
     parser.add_argument("--offline", action="store_true", help="generate test clips instead of downloading")
     parser.add_argument("--min-relevance", type=float, default=DEFAULT_MIN_RELEVANCE,
                         help="share of the query words that must appear in the clip tags (0-1)")
+    parser.add_argument("--keep-missing", action="store_true",
+                        help="keep a scene with a dark placeholder instead of dropping it")
     parser.add_argument("--width", type=int, default=1080)
     parser.add_argument("--height", type=int, default=1920)
     args = parser.parse_args()
@@ -278,7 +314,8 @@ def main() -> None:
     api_key = None if args.offline else common.get_env("PIXABAY_API_KEY", required=True)
     want_portrait = args.orientation == "portrait"
 
-    manifest = {"orientation": args.orientation, "source": "pixabay", "clips": []}
+    manifest = {"orientation": args.orientation, "source": "pixabay", "clips": [], "dropped": []}
+    kept: list[tuple[int, dict, dict]] = []
     total_words = sum(common.word_count(s.get("narration", "")) for s in scenes) or 1
 
     for index, scene in enumerate(scenes, start=1):
@@ -290,12 +327,16 @@ def main() -> None:
         if args.offline:
             common.log(f"scene {index}: offline clip ({seconds}s)")
             offline_clip(target, seconds, args.width, args.height, index)
-            manifest["clips"].append({"scene": index, "path": target.name, "query": visual, "source": "offline"})
+            entry = {"scene": index, "path": target.name, "query": visual, "source": "offline"}
+            manifest["clips"].append(entry)
+            kept.append((index, scene, entry))
             continue
 
         if target.exists() and target.stat().st_size > 20_000:
             common.log(f"scene {index}: already downloaded, keeping {target.name}")
-            manifest["clips"].append({"scene": index, "path": target.name, "query": visual, "source": "cache"})
+            entry = {"scene": index, "path": target.name, "query": visual, "source": "cache"}
+            manifest["clips"].append(entry)
+            kept.append((index, scene, entry))
             continue
 
         entry = None
@@ -305,11 +346,13 @@ def main() -> None:
             except RuntimeError as exc:
                 common.warn(f"scene {index}: search failed ({exc})")
                 hits = []
-            relevant = [hit for hit in hits if relevance(hit, attempt_query) >= args.min_relevance]
+            scored = [(relevance(hit, attempt_query), hit) for hit in hits]
+            relevant = [pair for pair in scored if pair[0] >= args.min_relevance]
+            relevant.sort(key=lambda pair: (-pair[0], not is_portrait(pair[1])))
             common.log(
                 f"scene {index}: {len(hits)} hits for {attempt_query!r}, {len(relevant)} relevant"
             )
-            for hit in relevant[:4]:
+            for score, hit in relevant[:4]:
                 file_info = pick_best_file(hit_files(hit), want_portrait)
                 if not file_info:
                     continue
@@ -322,7 +365,7 @@ def main() -> None:
                     "scene": index,
                     "path": target.name,
                     "query": attempt_query,
-                    "relevance": round(relevance(hit, attempt_query), 2),
+                    "relevance": round(score, 2),
                     "source": "pixabay",
                     "pixabay_id": hit.get("id"),
                     "page": hit.get("pageURL"),
@@ -338,19 +381,59 @@ def main() -> None:
             common.log(f"scene {index}: nothing relevant for {attempt_query!r}, trying the next query")
 
         if not entry:
-            common.warn(f"scene {index}: no stock clip found, using a dark placeholder")
-            offline_clip(target, seconds, args.width, args.height, index)
-            entry = {"scene": index, "path": target.name, "query": visual, "source": "placeholder"}
+            if args.keep_missing or args.offline:
+                common.warn(f"scene {index}: no stock clip found, using a dark placeholder")
+                offline_clip(target, seconds, args.width, args.height, index)
+                entry = {"scene": index, "path": target.name, "query": visual, "source": "placeholder"}
+            else:
+                common.warn(
+                    f"scene {index}: no clip shows {visual!r}; dropping this scene "
+                    "instead of using footage that does not match the line"
+                )
+                manifest["dropped"].append({"scene": index, "visual": visual})
+                continue
 
         common.log(f"scene {index}: {entry.get('source')} clip for {entry.get('query')!r}")
         manifest["clips"].append(entry)
+        kept.append((index, scene, entry))
         time.sleep(1.2)
+
+    if manifest["dropped"]:
+        if len(kept) < 2:
+            raise SystemExit(
+                f"only {len(kept)} scene(s) found relevant footage; refusing to build a video "
+                f"from {[d['visual'] for d in manifest['dropped']]}"
+            )
+        # keep the script, the voice and the clips in step: renumber what survived
+        temps = []
+        for position, (original, _, entry) in enumerate(kept, start=1):
+            old = common.MEDIA_DIR / f"scene_{original:02d}.mp4"
+            temp = common.MEDIA_DIR / f"tmp_{position:02d}.mp4"
+            if old.exists():
+                old.replace(temp)
+            temps.append((position, temp, entry))
+        for position, temp, entry in temps:
+            final = common.MEDIA_DIR / f"scene_{position:02d}.mp4"
+            if temp.exists():
+                temp.replace(final)
+            entry["scene"] = position
+            entry["path"] = final.name
+        script["scenes"] = [scene for _, scene, _ in kept]
+        common.save_json(Path(args.script), script)
+        common.log(
+            f"dropped {len(manifest['dropped'])} scene(s) with no matching footage; "
+            f"script.json now has {len(script['scenes'])} scenes"
+        )
 
     common.save_json(common.MEDIA_MANIFEST, manifest)
     write_credits(manifest["clips"])
     missing = [c["scene"] for c in manifest["clips"] if c.get("source") == "placeholder"]
     common.log(f"media ready: {len(manifest['clips'])} clips, placeholders: {missing or 'none'}")
-    print(json.dumps({"clips": len(manifest["clips"]), "placeholders": missing}))
+    print(json.dumps({
+        "clips": len(manifest["clips"]),
+        "placeholders": missing,
+        "dropped": [d["visual"] for d in manifest["dropped"]],
+    }))
 
 
 if __name__ == "__main__":

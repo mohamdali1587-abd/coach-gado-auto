@@ -61,17 +61,19 @@ def main() -> None:
         generate += ["--template", args.template]
     step("1/6 script", generate)
 
+    fetch = [python, "fetch_media.py", *offline]
+    if args.orientation:
+        fetch += ["--orientation", args.orientation]
+    step("2/6 media", fetch)
+
+    # the voice comes after the media so a scene dropped for missing footage
+    # is dropped from the narration and the subtitles too
     tts = [python, "tts.py", *offline]
     if args.language:
         tts += ["--language", args.language]
     if args.voice:
         tts += ["--voice", args.voice]
-    step("2/6 voice", tts)
-
-    fetch = [python, "fetch_media.py", *offline]
-    if args.orientation:
-        fetch += ["--orientation", args.orientation]
-    step("3/6 media", fetch)
+    step("3/6 voice", tts)
 
     step("4/6 video", [python, "build_video.py", *offline, "--ratio", args.ratio, "--fill", args.fill])
     step("5/6 thumbnail", [python, "thumbnail.py"])

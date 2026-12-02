@@ -19,6 +19,7 @@ import contextlib
 import io
 import json
 import shutil
+import subprocess
 
 import common
 
@@ -58,8 +59,46 @@ def allocate(word_counts: list[int], total_seconds: float, min_seconds: float = 
     return [round(value, 3) for value in durations]
 
 
+def probe_size(path) -> tuple[int, int]:
+    result = subprocess.run(
+        [
+            "ffprobe", "-v", "error", "-select_streams", "v:0",
+            "-show_entries", "stream=width,height", "-of", "csv=p=0", str(path),
+        ],
+        capture_output=True, text=True,
+    )
+    parts = [p for p in result.stdout.strip().replace(",", "\n").split() if p.isdigit()]
+    if len(parts) >= 2:
+        return int(parts[0]), int(parts[1])
+    return 0, 0
+
+
+def foreground_box(source_w: int, source_h: int, width: int, height: int,
+                   cover: float) -> tuple[int, int]:
+    """How much of the canvas the sharp clip should take.
+
+    A landscape clip in a 9:16 frame only fills about a third of the height if it
+    is fitted whole, which reads as a small picture floating in a blur. Zooming
+    until the clip covers `cover` of the frame height keeps the subject readable
+    and still leaves a blurred border instead of a hard crop.
+    """
+    if not source_w or not source_h:
+        return width, height
+    fit = min(width / source_w, height / source_h)
+    box_w, box_h = source_w * fit, source_h * fit
+    if box_h < cover * height:
+        box_h = cover * height
+        box_w = box_h * source_w / source_h
+    if box_w < cover * width:
+        box_w = cover * width
+        box_h = box_w * source_h / source_w
+    box_w = min(width, max(2, int(box_w) // 2 * 2))
+    box_h = min(height, max(2, int(box_h) // 2 * 2))
+    return box_w, box_h
+
+
 def normalize_clip(source, target, width: int, height: int, seconds: float,
-                   fps: int = FPS, fill: str = "blur") -> None:
+                   fps: int = FPS, fill: str = "blur", cover: float = 0.5) -> None:
     """Fit the whole frame into the canvas and fill the gaps with a blurred copy.
 
     Most stock footage is landscape, and cropping it to 9:16 cuts the subject
@@ -72,11 +111,14 @@ def normalize_clip(source, target, width: int, height: int, seconds: float,
             f"crop={width}:{height},setsar=1,fps={fps}[out]"
         )
     else:
+        source_w, source_h = probe_size(source)
+        box_w, box_h = foreground_box(source_w, source_h, width, height, cover)
         graph = (
             "[0:v]split=2[bg][fg];"
             f"[bg]scale={width}:{height}:force_original_aspect_ratio=increase:force_divisible_by=2,"
             f"crop={width}:{height},gblur=sigma=32,eq=brightness=-0.10[back];"
-            f"[fg]scale={width}:{height}:force_original_aspect_ratio=decrease:force_divisible_by=2[front];"
+            f"[fg]scale={box_w}:{box_h}:force_original_aspect_ratio=increase:force_divisible_by=2,"
+            f"crop={box_w}:{box_h}[front];"
             f"[back][front]overlay=(W-w)/2:(H-h)/2,setsar=1,fps={fps}[out]"
         )
     common.run(
@@ -157,7 +199,7 @@ def build_ratio(script: dict, ratio: str, args) -> dict:
                 ]
             )
         target = work / f"norm_{index:02d}.mp4"
-        normalize_clip(source, target, width, height, seconds, args.fps, args.fill)
+        normalize_clip(source, target, width, height, seconds, args.fps, args.fill, args.fill_cover)
         clips_paths.append(target)
         common.log(f"scene {index}: {seconds:.2f}s from {source.name}")
 
@@ -185,13 +227,42 @@ def build_ratio(script: dict, ratio: str, args) -> dict:
     shutil.rmtree(work, ignore_errors=True)
     size_mb = final.stat().st_size / (1024 * 1024)
     common.log(f"{ratio}: {final.name} ({size_mb:.1f} MB, {common.media_duration(final):.1f}s)")
-    return {
+    result = {
         "ratio": ratio,
         "file": str(final),
         "seconds": round(common.media_duration(final), 2),
         "size_mb": round(size_mb, 2),
         "resolution": f"{width}x{height}",
     }
+    if size_mb > args.share_max_mb:
+        share = make_share_copy(final, args.share_max_mb)
+        if share:
+            result["share_file"] = str(share)
+            result["share_mb"] = round(share.stat().st_size / (1024 * 1024), 2)
+    return result
+
+
+def make_share_copy(video, max_mb: float):
+    """Smaller copy for messaging apps, made only when the main file is too big."""
+    target = video.with_name(f"{video.stem}_share{video.suffix}")
+    crf = 30
+    for _ in range(4):
+        common.run(
+            [
+                "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                "-i", str(video), "-vf", "scale=-2:1280",
+                "-c:v", "libx264", "-preset", "medium", "-crf", str(crf),
+                "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k",
+                "-movflags", "+faststart", str(target),
+            ]
+        )
+        size_mb = target.stat().st_size / (1024 * 1024)
+        if size_mb <= max_mb:
+            common.log(f"share copy: {target.name} ({size_mb:.1f} MB, crf {crf})")
+            return target
+        crf += 3
+    common.warn(f"share copy still {size_mb:.1f} MB at crf {crf - 3}")
+    return target
 
 
 def main() -> None:
@@ -203,6 +274,10 @@ def main() -> None:
     parser.add_argument("--fill", default=common.get_env("FILL_MODE", "blur"),
                         choices=["blur", "crop"],
                         help="blur keeps the whole frame and fills the edges; crop cuts to the canvas")
+    parser.add_argument("--fill-cover", type=float, default=float(common.get_env("FILL_COVER", "0.5")),
+                        help="how much of the frame height the sharp clip covers in blur mode (0-1)")
+    parser.add_argument("--share-max-mb", type=float, default=float(common.get_env("SHARE_MAX_MB", "15")),
+                        help="also write a compressed copy when the video is bigger than this")
     parser.add_argument("--offline", action="store_true", help="placeholders allowed, no media needed")
     args = parser.parse_args()
 

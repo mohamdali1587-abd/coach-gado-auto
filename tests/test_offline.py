@@ -134,14 +134,23 @@ class FillModeTests(unittest.TestCase):
         def fake_run(command, **kwargs):
             calls.append(command)
 
-        with mock.patch.object(build_video.common, "run", side_effect=fake_run):
-            build_video.normalize_clip("in.mp4", "out.mp4", 1080, 1920, 4.0, 30, "blur")
+        with mock.patch.object(build_video.common, "run", side_effect=fake_run), \
+                mock.patch.object(build_video, "probe_size", return_value=(1920, 1080)):
+            build_video.normalize_clip("in.mp4", "out.mp4", 1080, 1920, 4.0, 30, "blur", 0.5)
         graph = calls[0][calls[0].index("-filter_complex") + 1]
         self.assertIn("gblur", graph)
-        self.assertIn("force_original_aspect_ratio=decrease", graph)
         self.assertIn("overlay=(W-w)/2:(H-h)/2", graph)
-        self.assertIn("1080", graph)
-        self.assertIn("1920", graph)
+        # a landscape clip covers half the frame height instead of a third
+        self.assertIn("crop=1080:960", graph)
+
+    def test_foreground_box_keeps_a_landscape_clip_big(self):
+        box_w, box_h = build_video.foreground_box(1920, 1080, 1080, 1920, 0.5)
+        self.assertEqual(box_w, 1080)
+        self.assertEqual(box_h, 960)
+
+    def test_foreground_box_leaves_a_matching_clip_full_bleed(self):
+        self.assertEqual(build_video.foreground_box(1080, 1920, 1080, 1920, 0.5), (1080, 1920))
+        self.assertEqual(build_video.foreground_box(1920, 1080, 1920, 1080, 0.5), (1920, 1080))
 
     def test_normalize_clip_crop_mode_still_available(self):
         from unittest import mock
