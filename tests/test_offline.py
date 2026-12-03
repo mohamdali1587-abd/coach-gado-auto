@@ -509,7 +509,7 @@ class BrandFrameTests(unittest.TestCase):
             Path(__file__).resolve().parents[1] / "scripts" / "coach-gado-001.json")
         normalized = generate_script.normalize_script(raw)
         kept = [s for s in normalized["scenes"] if s.get("brand")]
-        self.assertEqual(len(kept), 3)
+        self.assertEqual(len(kept), sum(1 for s in raw["scenes"] if s.get("brand")))
         self.assertEqual(kept[0]["brand"]["headline"], "IT'S NOT A PLATEAU | IT'S MEASUREMENT")
         self.assertEqual(kept[0]["brand"]["kicker"], "The real reason")
         self.assertEqual(kept[0]["narration"], raw["scenes"][1]["narration"])

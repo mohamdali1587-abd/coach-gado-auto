@@ -41,8 +41,11 @@
     },
     {
       "narration": "This week, measure one thing for three days. Your steps, or your food. One, not both.",
-      "visual": "weighing food kitchen scale",
-      "brand": null
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "Your steps, or your food",
+        "headline": "ONE THING | FOR THREE DAYS"
+      }
     },
     {
       "narration": "Then compare it to what you thought you were doing. That gap is what you fix, not your effort.",
