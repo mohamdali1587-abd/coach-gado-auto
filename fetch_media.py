@@ -33,21 +33,21 @@ GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:ge
 # the lite model first: it has the most generous free quota, and this check is
 # a small yes/no on one image
 VERIFY_MODELS = ("gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash")
-VERIFY_PROMPT = """You check stock footage for a faceless YouTube channel about home fat-loss workouts.
+VERIFY_PROMPT = """You are checking stock footage for a calm YouTube channel about losing fat at home.
 
-The scene line the voice says: {narration}
-The footage is supposed to show: {visual}
+The scene line, which is what the voice says: {narration}
+A hint about the footage (a suggestion only, often too specific): {visual}
 
-Look at the image and decide whether it is honest footage for that scene line.
-- Accept when the image clearly illustrates the line, even if the subject is not
-  word for word what the hint says (a food scale for "weigh your portions" is fine,
-  a bowl of oats for "cheap protein" is fine).
-- Reject when the image is unrelated to the line, or is a cartoon, animation,
-  3D render, screenshot, slideshow or graphic.
-- Reject when you are not sure it illustrates the line.
+Decide whether this image honestly illustrates the scene line.
+- Judge the line, not the hint. If the hint says "bathroom scale" and the image is
+  someone training at home, that still illustrates "your training is consistent".
+- Accept everyday, calm, real footage that fits the line's subject.
+- Reject only when the image has nothing to do with the line, or when it is a
+  cartoon, animation, 3D render, screenshot, slideshow, or graphic.
+- When you are unsure, reject.
 
 Answer with JSON only, no markdown:
-{{"match": true or false, "shows": "at most 6 words on what the image actually shows", "why": "at most 12 words"}}"""
+{{"match": true or false, "shows": "at most 6 words on what the image shows", "why": "at most 12 words"}}"""
 FALLBACK_QUERY = "home workout"
 MAX_BYTES = 60 * 1024 * 1024
 PER_PAGE = 15
