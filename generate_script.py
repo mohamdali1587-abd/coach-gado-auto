@@ -292,12 +292,16 @@ def normalize_script(raw: dict) -> dict:
 
 
 def content_flags(script: dict) -> list[str]:
-    return common.medical_flags(
+    texts = (
         script.get("title", ""),
         script.get("narration", ""),
         script.get("description", ""),
         script.get("thumbnail_text", ""),
     )
+    return common.medical_flags(*texts) + [
+        label for label in common.marketing_flags(*texts)
+        if label not in common.medical_flags(*texts)
+    ]
 
 
 def pick_template(history: dict, wanted: str | None) -> dict:
@@ -429,6 +433,38 @@ def parse_script_text(text: str) -> dict:
     return {"title": title, "scenes": scenes}
 
 
+QUEUE_DIR = common.ROOT / "scripts" / "queue"
+# exit code that tells pipeline.py "nothing reviewed to publish" - a skip, not a crash
+QUEUE_EMPTY = 3
+
+
+def pick_queued_script(directory, history: dict):
+    """The oldest queued script that was never published, or None.
+
+    A script counts as published when its id, its title or its title slug is in
+    history.json, so an uploaded script is never built twice.
+    """
+    used_ids = {v.get("script_id") for v in history.get("videos", [])}
+    used_slugs = {v.get("slug") for v in history.get("videos", [])}
+    used_titles = {v.get("title") for v in history.get("videos", [])}
+    for path in sorted(Path(directory).glob("*.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            continue
+        if not isinstance(data, dict) or not data.get("scenes"):
+            continue
+        if data.get("id") and data["id"] in used_ids:
+            continue
+        title = str(data.get("title") or "").strip()
+        if title and title in used_titles:
+            continue
+        if title and common.slugify(title) in used_slugs:
+            continue
+        return path
+    return None
+
+
 def load_script_file(path: str) -> dict:
     """A script written by hand, as JSON or as plain text."""
     file_path = Path(path)
@@ -452,6 +488,21 @@ def generate(args) -> dict:
         script = sample_script(template)
         common.log("offline mode: using the built-in sample script")
     elif args.script_file:
+        queue_dir = None
+        if args.script_file == "queue":
+            queue_dir = QUEUE_DIR
+        elif Path(args.script_file).is_dir():
+            queue_dir = Path(args.script_file)
+        if queue_dir is not None:
+            picked = pick_queued_script(queue_dir, history)
+            if not picked:
+                common.log(
+                    f"script queue is empty: no unpublished script in {queue_dir}. "
+                    "Skipping this run - the channel never improvises without a reviewed script."
+                )
+                raise SystemExit(QUEUE_EMPTY)
+            args.script_file = str(picked)
+            common.log(f"queue: next script is {picked}")
         raw = load_script_file(args.script_file)
         script = normalize_script(raw)
         flags = content_flags(script)

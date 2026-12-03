@@ -18,15 +18,17 @@ import sys
 import time
 
 import common
+import generate_script
 
 
-def step(name: str, command: list[str]) -> None:
+def step(name: str, command: list[str], allow_codes: tuple = ()) -> int:
     common.log(f"=== {name} ===")
     started = time.time()
     result = subprocess.run(command)
-    if result.returncode != 0:
+    if result.returncode != 0 and result.returncode not in allow_codes:
         raise SystemExit(f"step '{name}' failed with exit code {result.returncode}")
     common.log(f"=== {name} done in {time.time() - started:.1f}s ===")
+    return result.returncode
 
 
 def main() -> None:
@@ -65,7 +67,10 @@ def main() -> None:
         generate += ["--topic", args.topic]
     if args.template:
         generate += ["--template", args.template]
-    step("1/6 script", generate)
+    script_code = step("1/6 script", generate, allow_codes=(generate_script.QUEUE_EMPTY,))
+    if script_code == generate_script.QUEUE_EMPTY:
+        common.log("queue empty: nothing reviewed to publish; run skipped, nothing uploaded")
+        return
 
     if args.scenes and 2 <= args.scenes < 12:
         script = common.load_json(common.SCRIPT_PATH) or {}

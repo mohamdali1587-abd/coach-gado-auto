@@ -158,11 +158,31 @@ def similarity(a: str, b: str) -> float:
     return len(ta & tb) / len(ta | tb)
 
 
+# Marketing claims the brand never makes: discounts, scarcity plays and prices.
+# Reviewed scripts are checked against these exactly like medical claims.
+MARKETING_PATTERNS = [
+    (r"\b\d{1,2}\s*%\s*off\b|\bdiscount\b", "discount claim"),
+    (r"\bonly\s+\d+\s+(?:clients?|spots?|seats?|places)\b", "scarcity claim"),
+    (r"\$\s?\d|\b\d+(?:\.\d+)?\s*(?:usd|egp|dollars?)\b", "price claim"),
+]
+
+
 def medical_flags(*texts: str) -> list[str]:
     """Return human-readable labels for every risky claim found in the text."""
     blob = " ".join(t for t in texts if t)
     found: list[str] = []
     for pattern, label in MEDICAL_PATTERNS:
+        if re.search(pattern, blob, flags=re.IGNORECASE):
+            if label not in found:
+                found.append(label)
+    return found
+
+
+def marketing_flags(*texts: str) -> list[str]:
+    """Return human-readable labels for every banned marketing claim found."""
+    blob = " ".join(t for t in texts if t)
+    found: list[str] = []
+    for pattern, label in MARKETING_PATTERNS:
         if re.search(pattern, blob, flags=re.IGNORECASE):
             if label not in found:
                 found.append(label)

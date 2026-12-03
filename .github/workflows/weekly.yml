@@ -1,9 +1,11 @@
-name: Weekly video
+name: Daily video
 
-# One video every Monday 06:00 UTC (08:00 Cairo), plus a manual run button.
+# One video every day 06:00 UTC (08:00 Cairo in winter, 09:00 in summer),
+# plus a manual run button. Scripts come only from the reviewed queue in
+# scripts/queue/; an empty queue skips the run and publishes nothing.
 on:
   schedule:
-    - cron: "0 6 * * 1"
+    - cron: "0 6 * * *"
   workflow_dispatch:
     inputs:
       privacy:
@@ -101,11 +103,11 @@ jobs:
           YOUTUBE_TOKEN_B64: ${{ secrets.YOUTUBE_TOKEN_B64 }}
           SCRIPT_LANGUAGE: ${{ github.event.inputs.language || vars.SCRIPT_LANGUAGE || 'en' }}
           SCRIPT_SOURCE: ${{ github.event.inputs.script_source || 'file' }}
-          SCRIPT_FILE: ${{ vars.SCRIPT_FILE || 'scripts/coach-gado-001.json' }}
+          SCRIPT_FILE: ${{ vars.SCRIPT_FILE || 'queue' }}
           SCENES: ${{ github.event.inputs.scenes }}
           TTS_VOICE: ${{ vars.TTS_VOICE }}
           FILL_MODE: ${{ vars.FILL_MODE || 'blur' }}
-          PRIVACY_STATUS: ${{ github.event.inputs.privacy || 'private' }}
+          PRIVACY_STATUS: ${{ github.event.inputs.privacy || 'public' }}
           RATIO: ${{ github.event.inputs.ratio || 'both' }}
           TOPIC_HINT: ${{ github.event.inputs.topic }}
           DO_UPLOAD: ${{ github.event.inputs.upload }}

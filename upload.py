@@ -147,6 +147,7 @@ def record_history(script: dict, video_id: str, privacy: str) -> None:
     history["videos"].append(
         {
             "date": common.utc_now_iso(),
+            "script_id": script.get("id"),
             "slug": common.slugify(script["title"]),
             "title": script["title"],
             "topic": script.get("topic"),

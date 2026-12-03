@@ -79,7 +79,7 @@ class ScriptTests(unittest.TestCase):
         self.assertEqual(script["scenes"][0]["visual"], "home workout bodyweight")
 
     def test_script_file_keeps_the_wording(self):
-        script = generate_script.load_script_file("scripts/coach-gado-001.json")
+        script = generate_script.load_script_file("scripts/queue/coach-gado-001.json")
         clean = generate_script.normalize_script(script)
         self.assertEqual(len(clean["scenes"]), 5)
         self.assertEqual(
@@ -494,7 +494,7 @@ class BrandFrameTests(unittest.TestCase):
         self.assertLessEqual(len(lines), 4)
 
     def test_the_script_file_can_ask_for_a_brand_scene(self):
-        script = common.load_json(Path(__file__).resolve().parents[1] / "scripts" / "coach-gado-001.json")
+        script = common.load_json(Path(__file__).resolve().parents[1] / "scripts" / "queue" / "coach-gado-001.json")
         scenes = script["scenes"]
         brand = [s for s in scenes if isinstance(s.get("brand"), dict) and s["brand"].get("headline")]
         stock = [s for s in scenes if not s.get("brand")]
@@ -506,7 +506,7 @@ class BrandFrameTests(unittest.TestCase):
 
     def test_normalizing_keeps_the_brand_block(self):
         raw = generate_script.load_script_file(
-            Path(__file__).resolve().parents[1] / "scripts" / "coach-gado-001.json")
+            Path(__file__).resolve().parents[1] / "scripts" / "queue" / "coach-gado-001.json")
         normalized = generate_script.normalize_script(raw)
         kept = [s for s in normalized["scenes"] if s.get("brand")]
         self.assertEqual(len(kept), sum(1 for s in raw["scenes"] if s.get("brand")))
@@ -523,3 +523,78 @@ class BrandFrameTests(unittest.TestCase):
         graph = calls[0][calls[0].index("-vf") + 1]
         self.assertIn("zoompan", graph)
         self.assertIn("s=1080x1920", graph)
+
+
+class ScriptQueueTests(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+
+        from unittest import mock
+
+        self.tmp = tempfile.TemporaryDirectory()
+        folder = Path(self.tmp.name)
+        self.queue = folder / "queue"
+        self.queue.mkdir()
+        self.history_path = folder / "history.json"
+        self.patches = [
+            mock.patch.object(generate_script, "QUEUE_DIR", self.queue),
+            mock.patch.object(common, "HISTORY_PATH", self.history_path),
+        ]
+        for patch in self.patches:
+            patch.start()
+
+    def tearDown(self):
+        for patch in self.patches:
+            patch.stop()
+        self.tmp.cleanup()
+
+    def write(self, name, script_id, title):
+        (self.queue / name).write_text(
+            '{"id": "%s", "title": "%s", "scenes": [{"narration": "one two three", "visual": "mat"}]}'
+            % (script_id, title),
+            encoding="utf-8",
+        )
+
+    def history(self, videos):
+        self.history_path.write_text('{"version": 1, "videos": %s, "topics": [], "templates": []}'
+                                     % __import__("json").dumps(videos), encoding="utf-8")
+
+    def test_picks_the_first_unpublished_script_in_order(self):
+        self.write("a.json", "ep-1", "First episode")
+        self.write("b.json", "ep-2", "Second episode")
+        self.history([{"script_id": "ep-1", "slug": "first-episode", "title": "First episode"}])
+        picked = generate_script.pick_queued_script(self.queue, common.load_history())
+        self.assertEqual(picked.name, "b.json")
+
+    def test_a_published_title_or_slug_is_never_reused(self):
+        self.write("a.json", "ep-9", "Why your fat loss stalls at home")
+        self.history([{"script_id": None, "slug": "why-your-fat-loss-stalls-at-home",
+                       "title": "Why your fat loss stalls at home"}])
+        self.assertIsNone(generate_script.pick_queued_script(self.queue, common.load_history()))
+
+    def test_an_empty_queue_returns_none(self):
+        self.history([])
+        self.assertIsNone(generate_script.pick_queued_script(self.queue, common.load_history()))
+
+    def test_queue_mode_exits_with_the_skip_code(self):
+        self.write("a.json", "ep-1", "Done episode")
+        self.history([{"script_id": "ep-1", "slug": "done-episode", "title": "Done episode"}])
+        import argparse
+        args = argparse.Namespace(offline=False, script_file="queue", template=None)
+        with self.assertRaises(SystemExit) as caught:
+            generate_script.generate(args)
+        self.assertEqual(caught.exception.code, generate_script.QUEUE_EMPTY)
+
+
+class MarketingFlagTests(unittest.TestCase):
+    def test_removed_claims_are_flagged(self):
+        self.assertIn("discount claim", common.marketing_flags("get 30% discount today"))
+        self.assertIn("discount claim", common.marketing_flags("save 20% OFF this week"))
+        self.assertIn("scarcity claim", common.marketing_flags("only 10 clients can join"))
+        self.assertIn("price claim", common.marketing_flags("the package is $50"))
+        self.assertIn("price claim", common.marketing_flags("it costs 1200 EGP"))
+
+    def test_normal_fitness_copy_stays_clean(self):
+        text = ("Walk eight thousand steps a day and keep 3 sessions a week. "
+                "Give it 4 weeks and compare your notes, 100 percent honestly.")
+        self.assertEqual(common.marketing_flags(text), [])
