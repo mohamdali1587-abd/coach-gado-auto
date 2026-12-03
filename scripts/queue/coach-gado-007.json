@@ -1,0 +1,59 @@
+{
+  "id": "coach-gado-007",
+  "title": "Your kitchen decides before you do",
+  "description": "You don't eat what you planned, you eat what you see. Make the easy choice the visible one: fruit on the counter, snacks in a closed cupboard, one ready protein in the fridge. That's design, not discipline - set it up once and it works every day. Calm, no hype, no promises.",
+  "tags": [
+    "fat loss",
+    "kitchen",
+    "nutrition",
+    "home workout",
+    "fat loss tips",
+    "environment",
+    "habits",
+    "calm fitness"
+  ],
+  "hashtags": [
+    "#fatloss",
+    "#nutrition",
+    "#fitness"
+  ],
+  "scenes": [
+    {
+      "narration": "You don't eat what you planned. You eat what you see.",
+      "visual": "fruit bowl",
+      "brand": null
+    },
+    {
+      "narration": "Whatever sits on the counter usually wins.",
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "The counter wins",
+        "headline": "WHAT YOU SEE | IS WHAT YOU EAT"
+      }
+    },
+    {
+      "narration": "So make the easy choice the visible one. Fruit on the counter, snacks in a closed cupboard.",
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "Flip it",
+        "headline": "FRUIT OUT | SNACKS AWAY"
+      }
+    },
+    {
+      "narration": "And keep one ready protein in the fridge, so the fast option is a good one.",
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "One ready protein",
+        "headline": "MAKE THE FAST OPTION | A GOOD ONE"
+      }
+    },
+    {
+      "narration": "This is not discipline. It's design. Set it up once and it works every day.",
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "Not discipline",
+        "headline": "DESIGN | NOT DISCIPLINE"
+      }
+    }
+  ]
+}

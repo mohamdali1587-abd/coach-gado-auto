@@ -1,0 +1,59 @@
+{
+  "id": "coach-gado-003",
+  "title": "The 10-minute walk that does more than you think",
+  "description": "You don't need a gym to help your body handle a meal. Walk ten minutes after your biggest meal of the day - inside the house counts, slow counts. Attach it to the same meal every day and it stops needing willpower. Calm, no hype, no promises.",
+  "tags": [
+    "fat loss",
+    "walking",
+    "home workout",
+    "steps",
+    "fat loss tips",
+    "after meal walk",
+    "habits",
+    "calm fitness"
+  ],
+  "hashtags": [
+    "#fatloss",
+    "#walking",
+    "#fitness"
+  ],
+  "scenes": [
+    {
+      "narration": "You don't need a gym to help your body handle a big meal. You need ten minutes.",
+      "visual": "walking",
+      "brand": null
+    },
+    {
+      "narration": "Walk ten minutes, right after your biggest meal of the day.",
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "The habit",
+        "headline": "TEN MINUTES | AFTER YOUR BIGGEST MEAL"
+      }
+    },
+    {
+      "narration": "Right after eating, your body is working on that meal. A slow walk helps it do the job.",
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "Why right after",
+        "headline": "YOUR BODY IS | WORKING ON THAT MEAL"
+      }
+    },
+    {
+      "narration": "Inside the house counts. Around the block counts. Slow counts.",
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "No gym needed",
+        "headline": "INSIDE COUNTS | SLOW COUNTS"
+      }
+    },
+    {
+      "narration": "Attach it to one meal, the same meal every day, and it stops needing willpower.",
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "Same meal, every day",
+        "headline": "HABITS BEAT | WILLPOWER"
+      }
+    }
+  ]
+}

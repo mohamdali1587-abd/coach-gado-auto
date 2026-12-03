@@ -1,0 +1,59 @@
+{
+  "id": "coach-gado-002",
+  "title": "Hungry again by 10 AM? Look at your breakfast",
+  "description": "If hunger shows up two hours after breakfast, the problem is usually breakfast itself. Protein in the morning keeps you full longer. Eggs, yogurt, or beans - pick one and make it the base for five mornings, then watch when the hunger shows up. Calm, no hype, no promises.",
+  "tags": [
+    "fat loss",
+    "breakfast",
+    "protein",
+    "home workout",
+    "hunger",
+    "fat loss tips",
+    "morning routine",
+    "calm fitness"
+  ],
+  "hashtags": [
+    "#fatloss",
+    "#protein",
+    "#fitness"
+  ],
+  "scenes": [
+    {
+      "narration": "If you're hungry two hours after breakfast, the problem is usually breakfast itself.",
+      "visual": "cooking eggs",
+      "brand": null
+    },
+    {
+      "narration": "The fix is one change: start the day with protein.",
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "One change",
+        "headline": "START THE DAY | WITH PROTEIN"
+      }
+    },
+    {
+      "narration": "Protein in the morning keeps you full longer, so the mid-morning snacks get quieter.",
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "Why it works",
+        "headline": "PROTEIN KEEPS YOU | FULL LONGER"
+      }
+    },
+    {
+      "narration": "Eggs, yogurt, or beans. Pick one you actually like and make it the base.",
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "Eggs, yogurt, or beans",
+        "headline": "PICK ONE | MAKE IT THE BASE"
+      }
+    },
+    {
+      "narration": "Try it for five mornings and watch when the hunger shows up. That timing tells you everything.",
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "Five mornings",
+        "headline": "WATCH WHEN | HUNGER SHOWS UP"
+      }
+    }
+  ]
+}

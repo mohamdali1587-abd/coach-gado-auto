@@ -1,0 +1,59 @@
+{
+  "id": "coach-gado-005",
+  "title": "The easiest calories to cut are in your glass",
+  "description": "Some of the easiest calories to remove never touch a plate. Sweet tea, juice, soda - they add up fast and never make you full. You don't have to quit everything: swap one sweet drink a day for water and give it a week. Calm, no hype, no promises.",
+  "tags": [
+    "fat loss",
+    "water",
+    "nutrition",
+    "home workout",
+    "fat loss tips",
+    "drinks",
+    "habits",
+    "calm fitness"
+  ],
+  "hashtags": [
+    "#fatloss",
+    "#nutrition",
+    "#fitness"
+  ],
+  "scenes": [
+    {
+      "narration": "Some of the easiest calories to remove never touch a plate.",
+      "visual": "pouring water",
+      "brand": null
+    },
+    {
+      "narration": "Look at your glass. Drinks hide more than you think.",
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "Look at your glass",
+        "headline": "DRINKS HIDE | MORE THAN YOU THINK"
+      }
+    },
+    {
+      "narration": "Sweet tea, juice, soda. They add up fast, and they never make you full.",
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "Never filling",
+        "headline": "SWEET DRINKS | DON'T FILL YOU UP"
+      }
+    },
+    {
+      "narration": "You don't have to quit everything. Swap one sweet drink a day for water.",
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "One swap",
+        "headline": "ONE SWEET DRINK | BECOMES WATER"
+      }
+    },
+    {
+      "narration": "Give it a week. Most people miss it less than they expected.",
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "Give it a week",
+        "headline": "YOU'LL MISS IT | LESS THAN YOU THINK"
+      }
+    }
+  ]
+}

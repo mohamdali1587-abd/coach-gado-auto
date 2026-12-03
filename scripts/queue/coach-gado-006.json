@@ -1,0 +1,59 @@
+{
+  "id": "coach-gado-006",
+  "title": "Three short workouts beat one heroic one",
+  "description": "A two-hour workout you do once loses to twenty minutes you do three times. Muscle remembers what you repeat, not what you survive. Put three twenty-minute slots in your week, same days, same time - short enough that you can't negotiate. Calm, no hype, no promises.",
+  "tags": [
+    "fat loss",
+    "home workout",
+    "consistency",
+    "fat loss tips",
+    "home training",
+    "workout routine",
+    "habits",
+    "calm fitness"
+  ],
+  "hashtags": [
+    "#fatloss",
+    "#homeworkout",
+    "#fitness"
+  ],
+  "scenes": [
+    {
+      "narration": "A two-hour workout you do once loses to twenty minutes you do three times.",
+      "visual": "push up",
+      "brand": null
+    },
+    {
+      "narration": "Consistency beats intensity. That's the math that matters.",
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "The math that matters",
+        "headline": "CONSISTENCY | BEATS INTENSITY"
+      }
+    },
+    {
+      "narration": "Muscle remembers what you repeat, not what you survive once a month.",
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "What muscle remembers",
+        "headline": "REPEAT | NOT SURVIVE"
+      }
+    },
+    {
+      "narration": "Put three twenty-minute slots in your week. Same days, same time.",
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "Same days, same time",
+        "headline": "THREE SLOTS | EVERY WEEK"
+      }
+    },
+    {
+      "narration": "Short enough that you can't negotiate with yourself. That's the point.",
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "That's the point",
+        "headline": "TOO SHORT | TO SKIP"
+      }
+    }
+  ]
+}

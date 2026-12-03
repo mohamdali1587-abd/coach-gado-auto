@@ -1,0 +1,59 @@
+{
+  "id": "coach-gado-008",
+  "title": "Don't let two days erase five",
+  "description": "Five disciplined days can quietly disappear between Friday night and Sunday. The fix isn't a strict weekend, it's one anchor habit that survives it - your walk or your protein breakfast, no matter what the day looks like. Then Monday is a continuation, not a restart. Calm, no hype, no promises.",
+  "tags": [
+    "fat loss",
+    "weekend",
+    "home workout",
+    "consistency",
+    "fat loss tips",
+    "habits",
+    "routine",
+    "calm fitness"
+  ],
+  "hashtags": [
+    "#fatloss",
+    "#consistency",
+    "#fitness"
+  ],
+  "scenes": [
+    {
+      "narration": "Five disciplined days can quietly disappear between Friday night and Sunday.",
+      "visual": "family cooking",
+      "brand": null
+    },
+    {
+      "narration": "Two loose days can erase five good ones. That's the weekend drift.",
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "The weekend drift",
+        "headline": "TWO DAYS CAN | ERASE FIVE"
+      }
+    },
+    {
+      "narration": "The fix isn't a strict weekend. It's one anchor habit that survives it.",
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "The fix",
+        "headline": "ONE ANCHOR | NOT A STRICT WEEKEND"
+      }
+    },
+    {
+      "narration": "Keep your walk, or keep your protein breakfast. Just one, no matter what the day looks like.",
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "Pick your anchor",
+        "headline": "ONE HABIT | SURVIVES THE WEEKEND"
+      }
+    },
+    {
+      "narration": "One anchor keeps the rhythm, so Monday is a continuation, not a restart.",
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "Monday",
+        "headline": "CONTINUE | DON'T RESTART"
+      }
+    }
+  ]
+}

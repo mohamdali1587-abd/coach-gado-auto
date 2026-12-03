@@ -1,0 +1,59 @@
+{
+  "id": "coach-gado-004",
+  "title": "Short sleep makes you hungrier the next day",
+  "description": "After a short night you're not weak-willed, you're just hungrier - tired brains push you toward quick, heavy food. The fix isn't perfect sleep, it's one fixed wake-up time, even on weekends. Move it fifteen minutes earlier each week. Calm, no hype, no promises.",
+  "tags": [
+    "fat loss",
+    "sleep",
+    "home workout",
+    "hunger",
+    "fat loss tips",
+    "recovery",
+    "habits",
+    "calm fitness"
+  ],
+  "hashtags": [
+    "#fatloss",
+    "#sleep",
+    "#fitness"
+  ],
+  "scenes": [
+    {
+      "narration": "After a short night, you're not weak-willed. You're just hungrier.",
+      "visual": "alarm clock",
+      "brand": null
+    },
+    {
+      "narration": "Less sleep means more hunger the next day. That's the trade.",
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "The trade",
+        "headline": "LESS SLEEP | MORE HUNGER"
+      }
+    },
+    {
+      "narration": "A tired brain pushes you toward quick, heavy food. That's biology, not a character flaw.",
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "Not a character flaw",
+        "headline": "TIRED BRAIN | WANTS QUICK FOOD"
+      }
+    },
+    {
+      "narration": "The fix isn't perfect sleep. It's one fixed wake-up time, even on weekends.",
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "The fix",
+        "headline": "ONE WAKE-UP TIME | EVERY DAY"
+      }
+    },
+    {
+      "narration": "Move it fifteen minutes earlier each week until the mornings stop hurting.",
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "Small steps",
+        "headline": "FIFTEEN MINUTES | EARLIER EACH WEEK"
+      }
+    }
+  ]
+}
