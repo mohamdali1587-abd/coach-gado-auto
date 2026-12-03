@@ -20,23 +20,37 @@
   "scenes": [
     {
       "narration": "Your training is consistent, your food is clean, and the scale hasn't moved in three weeks.",
-      "visual": "bathroom scale"
+      "visual": "home workout",
+      "brand": null
     },
     {
       "narration": "That usually isn't a plateau. It's a measurement problem.",
-      "visual": "walking outdoors"
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "The real reason",
+        "headline": "IT'S NOT A PLATEAU | IT'S MEASUREMENT"
+      }
     },
     {
       "narration": "At home you move less than you think, and you eat more than you count. Both hide in the same place.",
-      "visual": "kitchen cooking"
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "Both hide in the same place",
+        "headline": "MOVE LESS THAN YOU THINK | EAT MORE THAN YOU COUNT"
+      }
     },
     {
       "narration": "This week, measure one thing for three days. Your steps, or your food. One, not both.",
-      "visual": "writing notebook"
+      "visual": "weighing food kitchen scale",
+      "brand": null
     },
     {
       "narration": "Then compare it to what you thought you were doing. That gap is what you fix, not your effort.",
-      "visual": "squat workout"
+      "visual": "brand frame",
+      "brand": {
+        "kicker": "One thing, three days",
+        "headline": "FIX THE GAP | NOT YOUR EFFORT"
+      }
     }
   ]
 }

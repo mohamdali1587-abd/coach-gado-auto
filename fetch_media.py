@@ -25,6 +25,7 @@ from pathlib import Path
 
 import requests
 
+import brand_frames
 import common
 
 SEARCH_URL = "https://pixabay.com/api/videos/"
@@ -312,6 +313,26 @@ def offline_clip(path, seconds: float, width: int, height: int, index: int) -> N
     )
 
 
+def still_clip(frame, path, seconds: float, width: int, height: int) -> None:
+    """Turn a brand frame into a scene clip with a slow push-in, so it is not a frozen slide."""
+    fps = 30
+    frames = max(int(round(max(seconds, 1) * fps)), fps)
+    zoom = (
+        f"zoompan=z='min(1+0.00055*on,1.07)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
+        f":d={frames}:s={width}x{height}:fps={fps}"
+    )
+    common.run(
+        [
+            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+            "-i", str(frame),
+            "-vf", f"scale={width * 2}:{height * 2},{zoom},format=yuv420p",
+            "-frames:v", str(frames),
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+            str(path),
+        ]
+    )
+
+
 def write_credits(clips: list[dict]) -> None:
     lines = ["Stock footage from Pixabay (https://pixabay.com) — free for commercial use under the Pixabay Content License.", ""]
     for clip in clips:
@@ -440,6 +461,31 @@ def main() -> None:
         seconds = max(3.0, round(share * 62, 1))
         target = common.MEDIA_DIR / f"scene_{index:02d}.mp4"
         visual = (scene.get("visual") or FALLBACK_QUERY).strip()[:100]
+
+        brand = scene.get("brand") or {}
+        if isinstance(brand, dict) and (brand.get("headline") or "").strip():
+            frame = common.OUTPUT_DIR / "brand" / f"frame_{index:02d}.png"
+            brand_frames.render(
+                frame,
+                brand["headline"],
+                brand.get("kicker", ""),
+                brand.get("footer", brand_frames.BRAND_LINE),
+                args.width,
+                args.height,
+            )
+            still_clip(frame, target, seconds, args.width, args.height)
+            common.log(f"scene {index}: brand frame {brand['headline']!r} ({seconds}s)")
+            entry = {
+                "scene": index,
+                "path": target.name,
+                "query": brand["headline"],
+                "source": "brand",
+                "frame": str(frame),
+                "verified": True,
+            }
+            manifest["clips"].append(entry)
+            kept.append((index, scene, entry))
+            continue
 
         if args.offline:
             common.log(f"scene {index}: offline clip ({seconds}s)")
@@ -584,6 +630,9 @@ def main() -> None:
     missing = [c["scene"] for c in manifest["clips"] if c.get("source") == "placeholder"]
     common.log(f"media ready: {len(manifest['clips'])} clips, placeholders: {missing or 'none'}")
     for clip in manifest["clips"]:
+        if clip.get("source") == "brand":
+            common.log(f"brand frame: scene {clip['scene']} {clip.get('query')!r} - no stock needed")
+            continue
         if "verified" in clip:
             state = "pass" if clip["verified"] else "fail"
             common.log(

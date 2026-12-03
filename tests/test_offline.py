@@ -10,6 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import brand_frames
 import build_video
 import common
 import fetch_media
@@ -461,3 +462,54 @@ class UploadTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BrandFrameTests(unittest.TestCase):
+    def test_render_writes_a_portrait_frame(self):
+        import tempfile
+
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "frame.png"
+            brand_frames.render(out, "FIX THE GAP | NOT YOUR EFFORT", "Step two")
+            self.assertTrue(out.exists())
+            with Image.open(out) as image:
+                self.assertEqual(image.size, (1080, 1920))
+
+    def test_a_pipe_forces_the_line_break(self):
+        from PIL import Image, ImageDraw
+
+        draw = ImageDraw.Draw(Image.new("RGB", (1080, 1920)))
+        _, lines, _ = brand_frames.fit_headline(draw, "MOVE LESS | EAT MORE", 880)
+        self.assertEqual(lines, ["MOVE LESS", "EAT MORE"])
+
+    def test_a_long_headline_shrinks_instead_of_overflowing(self):
+        from PIL import Image, ImageDraw
+
+        draw = ImageDraw.Draw(Image.new("RGB", (1080, 1920)))
+        font, lines, _ = brand_frames.fit_headline(
+            draw, "AT HOME YOU MOVE LESS THAN YOU THINK AND YOU EAT MORE THAN YOU COUNT", 880)
+        self.assertTrue(all(draw.textlength(line, font=font) <= 880 for line in lines))
+        self.assertLessEqual(len(lines), 4)
+
+    def test_the_script_file_can_ask_for_a_brand_scene(self):
+        script = common.load_json(Path(__file__).resolve().parents[1] / "scripts" / "coach-gado-001.json")
+        scenes = script["scenes"]
+        brand = [s for s in scenes if isinstance(s.get("brand"), dict) and s["brand"].get("headline")]
+        stock = [s for s in scenes if not s.get("brand")]
+        self.assertEqual(len(brand) + len(stock), len(scenes))
+        self.assertGreaterEqual(len(brand), 2)
+        self.assertGreaterEqual(len(stock), 1)
+        for scene in brand:
+            self.assertTrue(scene["brand"]["headline"].strip())
+
+    def test_still_clip_gives_the_frame_a_slow_push_in(self):
+        from unittest import mock
+
+        calls = []
+        with mock.patch.object(fetch_media.common, "run", side_effect=lambda c, **k: calls.append(c)):
+            fetch_media.still_clip("frame.png", "scene.mp4", 6.0, 1080, 1920)
+        graph = calls[0][calls[0].index("-vf") + 1]
+        self.assertIn("zoompan", graph)
+        self.assertIn("s=1080x1920", graph)
