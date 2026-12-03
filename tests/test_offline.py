@@ -504,6 +504,16 @@ class BrandFrameTests(unittest.TestCase):
         for scene in brand:
             self.assertTrue(scene["brand"]["headline"].strip())
 
+    def test_normalizing_keeps_the_brand_block(self):
+        raw = generate_script.load_script_file(
+            Path(__file__).resolve().parents[1] / "scripts" / "coach-gado-001.json")
+        normalized = generate_script.normalize_script(raw)
+        kept = [s for s in normalized["scenes"] if s.get("brand")]
+        self.assertEqual(len(kept), 3)
+        self.assertEqual(kept[0]["brand"]["headline"], "IT'S NOT A PLATEAU | IT'S MEASUREMENT")
+        self.assertEqual(kept[0]["brand"]["kicker"], "The real reason")
+        self.assertEqual(kept[0]["narration"], raw["scenes"][1]["narration"])
+
     def test_still_clip_gives_the_frame_a_slow_push_in(self):
         from unittest import mock
 

@@ -469,7 +469,7 @@ def main() -> None:
                 frame,
                 brand["headline"],
                 brand.get("kicker", ""),
-                brand.get("footer", brand_frames.BRAND_LINE),
+                brand.get("footer") or brand_frames.BRAND_LINE,
                 args.width,
                 args.height,
             )

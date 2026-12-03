@@ -241,14 +241,22 @@ def normalize_script(raw: dict) -> dict:
         narration = str(item.get("narration") or item.get("text") or "").strip()
         if not narration:
             continue
-        scenes.append(
-            {
-                "narration": narration,
-                "visual": " ".join(str(item.get("visual") or item.get("search") or "").split()[:4])
-                or "home workout bodyweight",
-                "on_screen_text": str(item.get("on_screen_text") or "").strip().upper()[:40],
-            }
-        )
+        scene = {
+            "narration": narration,
+            "visual": " ".join(str(item.get("visual") or item.get("search") or "").split()[:4])
+            or "home workout bodyweight",
+            "on_screen_text": str(item.get("on_screen_text") or "").strip().upper()[:40],
+        }
+        brand = item.get("brand")
+        if isinstance(brand, dict):
+            headline = " ".join(str(brand.get("headline") or "").split())
+            if headline:
+                scene["brand"] = {
+                    "headline": headline,
+                    "kicker": " ".join(str(brand.get("kicker") or "").split()),
+                    "footer": " ".join(str(brand.get("footer") or "").split()),
+                }
+        scenes.append(scene)
     if len(scenes) < MIN_SCENES:
         raise ValueError(f"need at least {MIN_SCENES} scenes, got {len(scenes)}")
 
