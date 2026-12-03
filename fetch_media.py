@@ -42,6 +42,9 @@ Decide whether this image honestly illustrates the scene line.
 - Judge the line, not the hint. If the hint says "bathroom scale" and the image is
   someone training at home, that still illustrates "your training is consistent".
 - Accept everyday, calm, real footage that fits the line's subject.
+- When the line is abstract (a statement about plateaus, effort, measuring, habits),
+  accept footage from the channel's everyday world: someone walking, training at
+  home, preparing food, or writing notes. That is honest footage for such a line.
 - Reject only when the image has nothing to do with the line, or when it is a
   cartoon, animation, 3D render, screenshot, slideshow, or graphic.
 - When you are unsure, reject.
