@@ -1,22 +1,35 @@
 {
- "version": 1,
- "videos": [
-  {
-   "date": "2026-12-03T18:15:37+00:00",
-   "slug": "why-your-fat-loss-stalls-at-home",
-   "title": "Why your fat loss stalls at home",
-   "topic": "Why your fat loss stalls at home",
-   "template": "protein",
-   "youtube_id": "MKdYbKECPGI",
-   "url": "https://youtu.be/MKdYbKECPGI",
-   "privacy": "private",
-   "script_id": "coach-gado-001"
-  }
- ],
- "topics": [
-  "Why your fat loss stalls at home"
- ],
- "templates": [
-  "protein"
- ]
+  "version": 1,
+  "videos": [
+    {
+      "date": "2026-12-03T18:15:37+00:00",
+      "slug": "why-your-fat-loss-stalls-at-home",
+      "title": "Why your fat loss stalls at home",
+      "topic": "Why your fat loss stalls at home",
+      "template": "protein",
+      "youtube_id": "MKdYbKECPGI",
+      "url": "https://youtu.be/MKdYbKECPGI",
+      "privacy": "private",
+      "script_id": "coach-gado-001"
+    },
+    {
+      "date": "2026-12-04T14:42:18+00:00",
+      "script_id": null,
+      "slug": "hungry-again-by-10-am-look-at-your-breakfast",
+      "title": "Hungry again by 10 AM? Look at your breakfast",
+      "topic": "Hungry again by 10 AM? Look at your breakfast",
+      "template": "routine",
+      "youtube_id": "OnlTzjAOxbw",
+      "url": "https://youtu.be/OnlTzjAOxbw",
+      "privacy": "public"
+    }
+  ],
+  "topics": [
+    "Why your fat loss stalls at home",
+    "Hungry again by 10 AM? Look at your breakfast"
+  ],
+  "templates": [
+    "protein",
+    "routine"
+  ]
 }
