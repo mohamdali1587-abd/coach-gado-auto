@@ -270,18 +270,26 @@ def render_overlay(out_path, headline: str, kicker: str = "", width: int = 1080,
     max_text = width - margin * 2
     font, lines, line_height = fit_headline(draw, headline, max_text, max_lines=3)
     block_h = line_height * len(lines)
+    pad_x, pad_y = 30, 22
+
+    # the kicker sits inside the same scrim as the headline: over a bright shot a
+    # small white label above the scrim simply disappears
+    kicker = kicker.strip().upper()
+    kicker_h = 74 if kicker else 0
     top = int(height * 0.20) if portrait else int(height * 0.14)
+    top += kicker_h
+    if top - kicker_h - pad_y < 24:
+        top = 24 + kicker_h + pad_y
 
     widest = int(max(draw.textlength(line, font=font) for line in lines))
-    pad_x, pad_y = 30, 22
     scrim = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     ImageDraw.Draw(scrim).rounded_rectangle(
         [
-            (margin - pad_x, top - pad_y),
+            (margin - pad_x, top - kicker_h - pad_y),
             (min(margin + widest + pad_x, width - 24), top + block_h + pad_y),
         ],
         radius=16,
-        fill=(0, 0, 0, 135),
+        fill=(0, 0, 0, 150),
     )
     canvas = Image.alpha_composite(canvas, scrim)
     draw = ImageDraw.Draw(canvas)
@@ -293,9 +301,8 @@ def render_overlay(out_path, headline: str, kicker: str = "", width: int = 1080,
 
     if kicker:
         kick_font = find_font(34 if portrait else 38)
-        bar_y = top - 104
-        draw.rectangle([(margin, bar_y), (margin + 40, bar_y + 6)], fill=(*RED, 255))
-        draw_tracked(draw, (margin, bar_y - 46), kicker.strip().upper(), kick_font, (*WHITE, 255), 5)
+        draw.rectangle([(margin, top - 34), (margin + 40, top - 28)], fill=(*RED, 255))
+        draw_tracked(draw, (margin, top - 90), kicker, kick_font, (*WHITE, 255), 5)
 
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
