@@ -87,7 +87,7 @@ def main() -> None:
                         help="use the built-in sample script instead of Gemini (real voice, real footage)")
     parser.add_argument("--orientation", default=None, choices=["portrait", "landscape"])
     parser.add_argument("--force", action="store_true",
-                        help="publish even when a video already went out in the last 20 hours")
+                        help="publish even when a video already went out today in Cairo")
     args = parser.parse_args()
 
     if not args.no_upload and not args.force:
