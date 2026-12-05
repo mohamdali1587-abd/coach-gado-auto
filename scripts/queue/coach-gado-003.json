@@ -20,37 +20,28 @@
   "scenes": [
     {
       "narration": "You don't need a gym to help your body handle a big meal. You need ten minutes.",
-      "visual": "walking",
-      "brand": null
+      "visual": "walking outdoors"
     },
     {
       "narration": "Walk ten minutes, right after your biggest meal of the day.",
-      "visual": "brand frame",
-      "brand": {
+      "visual": "walking street",
+      "overlay": {
         "kicker": "The habit",
         "headline": "TEN MINUTES | AFTER YOUR BIGGEST MEAL"
       }
     },
     {
       "narration": "Right after eating, your body is working on that meal. A slow walk helps it do the job.",
-      "visual": "brand frame",
-      "brand": {
-        "kicker": "Why right after",
-        "headline": "YOUR BODY IS | WORKING ON THAT MEAL"
-      }
+      "visual": "walking park"
     },
     {
       "narration": "Inside the house counts. Around the block counts. Slow counts.",
-      "visual": "brand frame",
-      "brand": {
-        "kicker": "No gym needed",
-        "headline": "INSIDE COUNTS | SLOW COUNTS"
-      }
+      "visual": "walking stairs"
     },
     {
       "narration": "Attach it to one meal, the same meal every day, and it stops needing willpower.",
-      "visual": "brand frame",
-      "brand": {
+      "visual": "walking dog",
+      "overlay": {
         "kicker": "Same meal, every day",
         "headline": "HABITS BEAT | WILLPOWER"
       }

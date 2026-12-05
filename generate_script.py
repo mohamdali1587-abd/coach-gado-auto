@@ -154,13 +154,13 @@ Hard rules:
 - Each scene has ONE idea. The first scene is the hook and must name the problem in one sentence.
 - End with a small action for this week and a subscribe line.
 - Never invent studies, doctors, or statistics.
-- "visual" is 2 to 4 plain stock-footage search words naming something a free
-  stock library actually has: an exercise (squat, plank, stretching, dumbbell,
-  walking, jumping rope), gym or home equipment (dumbbell, exercise mat,
-  treadmill), or simple food (eggs, oats, chicken breast, salad).
-  Never name an abstract prop the library will not have (calendar, notebook,
-  food scale, towel, planner, chart). No people words, no camera directions,
-  no sentences.
+- "visual" is 2 to 4 plain stock-footage search words naming real video
+  footage a free stock library actually has: an exercise (squat, plank,
+  stretching, dumbbell, walking, jumping rope), home or gym equipment, simple
+  food and drink (eggs, oats, salad, water, juice), or an everyday action the
+  camera can show (cutting fruit, opening fridge, pouring water, waking up).
+  No people words, no camera directions, no sentences, and never the words
+  "brand frame".
 """
 
 
@@ -188,7 +188,8 @@ Return ONLY this JSON object, no markdown, no commentary:
     {{
       "narration": "spoken words for this scene, 20-40 words, plain English",
       "visual": "2-4 stock footage search words, e.g. 'squat mat'",
-      "on_screen_text": "2-5 uppercase words shown on screen"
+      "on_screen_text": "2-5 uppercase words shown on screen",
+      "overlay": {"headline": "OPTIONAL 2-6 word uppercase headline drawn over the footage; use it on at most one scene", "kicker": "optional 2-4 word label above the headline"}
     }}
   ],
   "description": "2 short paragraphs for YouTube, plus one line that this is general fitness information and not medical advice",
@@ -255,6 +256,14 @@ def normalize_script(raw: dict) -> dict:
                     "headline": headline,
                     "kicker": " ".join(str(brand.get("kicker") or "").split()),
                     "footer": " ".join(str(brand.get("footer") or "").split()),
+                }
+        overlay = item.get("overlay")
+        if isinstance(overlay, dict):
+            headline = " ".join(str(overlay.get("headline") or "").split())
+            if headline:
+                scene["overlay"] = {
+                    "headline": headline,
+                    "kicker": " ".join(str(overlay.get("kicker") or "").split()),
                 }
         scenes.append(scene)
     if len(scenes) < MIN_SCENES:

@@ -20,38 +20,29 @@
   "scenes": [
     {
       "narration": "After a short night, you're not weak-willed. You're just hungrier.",
-      "visual": "alarm clock",
-      "brand": null
+      "visual": "alarm clock"
     },
     {
       "narration": "Less sleep means more hunger the next day. That's the trade.",
-      "visual": "brand frame",
-      "brand": {
+      "visual": "waking up tired",
+      "overlay": {
         "kicker": "The trade",
         "headline": "LESS SLEEP | MORE HUNGER"
       }
     },
     {
       "narration": "A tired brain pushes you toward quick, heavy food. That's biology, not a character flaw.",
-      "visual": "brand frame",
-      "brand": {
-        "kicker": "Not a character flaw",
-        "headline": "TIRED BRAIN | WANTS QUICK FOOD"
-      }
+      "visual": "eating fast food"
     },
     {
       "narration": "The fix isn't perfect sleep. It's one fixed wake-up time, even on weekends.",
-      "visual": "brand frame",
-      "brand": {
-        "kicker": "The fix",
-        "headline": "ONE WAKE-UP TIME | EVERY DAY"
-      }
+      "visual": "waking up morning"
     },
     {
       "narration": "Move it fifteen minutes earlier each week until the mornings stop hurting.",
-      "visual": "brand frame",
-      "brand": {
-        "kicker": "Small steps",
+      "visual": "sleeping bed",
+      "overlay": {
+        "kicker": "The fix",
         "headline": "FIFTEEN MINUTES | EARLIER EACH WEEK"
       }
     }

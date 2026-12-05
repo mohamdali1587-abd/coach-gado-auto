@@ -249,6 +249,60 @@ def render(out_path, headline: str, kicker: str = "", footer: str = BRAND_LINE,
     return out_path
 
 
+def render_overlay(out_path, headline: str, kicker: str = "", width: int = 1080,
+                   height: int = 1920) -> Path:
+    """Draw the brand headline as transparent text, to sit on top of real footage.
+
+    The video is built from footage now, so the words go over the clip instead of
+    replacing it with a still card. A soft dark scrim keeps the type readable on a
+    bright shot, and the block sits in the upper part of the frame so it never
+    fights the burned subtitles at the bottom.
+    """
+    headline = (headline or "").strip().upper()
+    if not headline:
+        raise SystemExit("brand overlay needs a headline")
+
+    portrait = height > width
+    margin = 72 if portrait else 112
+    canvas = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(canvas)
+
+    max_text = width - margin * 2
+    font, lines, line_height = fit_headline(draw, headline, max_text, max_lines=3)
+    block_h = line_height * len(lines)
+    top = int(height * 0.20) if portrait else int(height * 0.14)
+
+    widest = int(max(draw.textlength(line, font=font) for line in lines))
+    pad_x, pad_y = 30, 22
+    scrim = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    ImageDraw.Draw(scrim).rounded_rectangle(
+        [
+            (margin - pad_x, top - pad_y),
+            (min(margin + widest + pad_x, width - 24), top + block_h + pad_y),
+        ],
+        radius=16,
+        fill=(0, 0, 0, 135),
+    )
+    canvas = Image.alpha_composite(canvas, scrim)
+    draw = ImageDraw.Draw(canvas)
+
+    y = top
+    for line in lines:
+        draw.text((margin, y), line, font=font, fill=(*WHITE, 255))
+        y += line_height
+
+    if kicker:
+        kick_font = find_font(34 if portrait else 38)
+        bar_y = top - 104
+        draw.rectangle([(margin, bar_y), (margin + 40, bar_y + 6)], fill=(*RED, 255))
+        draw_tracked(draw, (margin, bar_y - 46), kicker.strip().upper(), kick_font, (*WHITE, 255), 5)
+
+    out_path = Path(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    canvas.save(out_path, "PNG")
+    return out_path
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Render a Coach Gado brand frame.")
     parser.add_argument("--headline", required=True)

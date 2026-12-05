@@ -20,38 +20,29 @@
   "scenes": [
     {
       "narration": "Five disciplined days can quietly disappear between Friday night and Sunday.",
-      "visual": "family cooking",
-      "brand": null
+      "visual": "family cooking"
     },
     {
       "narration": "Two loose days can erase five good ones. That's the weekend drift.",
-      "visual": "brand frame",
-      "brand": {
-        "kicker": "The weekend drift",
+      "visual": "eating table family",
+      "overlay": {
+        "kicker": "Weekend drift",
         "headline": "TWO DAYS CAN | ERASE FIVE"
       }
     },
     {
       "narration": "The fix isn't a strict weekend. It's one anchor habit that survives it.",
-      "visual": "brand frame",
-      "brand": {
-        "kicker": "The fix",
-        "headline": "ONE ANCHOR | NOT A STRICT WEEKEND"
-      }
+      "visual": "walking park"
     },
     {
       "narration": "Keep your walk, or keep your protein breakfast. Just one, no matter what the day looks like.",
-      "visual": "brand frame",
-      "brand": {
-        "kicker": "Pick your anchor",
-        "headline": "ONE HABIT | SURVIVES THE WEEKEND"
-      }
+      "visual": "eggs breakfast"
     },
     {
       "narration": "One anchor keeps the rhythm, so Monday is a continuation, not a restart.",
-      "visual": "brand frame",
-      "brand": {
-        "kicker": "Monday",
+      "visual": "walking morning",
+      "overlay": {
+        "kicker": "One anchor",
         "headline": "CONTINUE | DON'T RESTART"
       }
     }
