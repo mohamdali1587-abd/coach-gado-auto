@@ -73,7 +73,8 @@ jobs:
       - name: Record the library in the repo
         if: success()
         run: |
-          if git diff --quiet -- assets/clip_library.json; then
+          # a brand new library file is untracked, and git diff does not see it
+          if [ -z "$(git status --porcelain -- assets/clip_library.json)" ]; then
             echo "clip library unchanged"
             exit 0
           fi
