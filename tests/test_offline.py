@@ -7,6 +7,7 @@ from __future__ import annotations
 import sys
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
 
@@ -17,6 +18,7 @@ import build_video
 import common
 import fetch_media
 import generate_script
+import pipeline
 import thumbnail
 import tts
 import upload
@@ -723,3 +725,46 @@ class ClipLibraryTests(unittest.TestCase):
             Path(handle.name).unlink(missing_ok=True)
         self.assertIn("someone", text)
         self.assertIn("pixabay.com/videos/id-7", text)
+
+
+class OneVideoPerDayTests(unittest.TestCase):
+    """Two scheduled attempts and a manual fallback must still mean one video."""
+
+    @staticmethod
+    def _history(hours_ago: float) -> dict:
+        stamp = (datetime.now(timezone.utc) - timedelta(hours=hours_ago)).replace(microsecond=0).isoformat()
+        return {"version": 1, "videos": [{"date": stamp, "title": "Done", "url": "https://youtu.be/x"}],
+                "topics": [], "templates": []}
+
+    def test_a_video_from_an_hour_ago_counts_as_published_today(self):
+        with mock.patch.object(pipeline.common, "load_history", return_value=self._history(1)):
+            self.assertIsNotNone(pipeline.published_recently())
+
+    def test_yesterdays_video_does_not_block_the_next_run(self):
+        with mock.patch.object(pipeline.common, "load_history", return_value=self._history(26)):
+            self.assertIsNone(pipeline.published_recently())
+
+    def test_the_run_stops_before_building_anything(self):
+        calls = []
+        with mock.patch.object(pipeline.common, "load_history", return_value=self._history(2)), \
+                mock.patch.object(pipeline.subprocess, "run", side_effect=lambda *a, **k: calls.append(a)), \
+                mock.patch.object(sys, "argv", ["pipeline.py"]):
+            pipeline.main()
+        self.assertEqual(calls, [], "a second run the same day must not build or upload")
+
+    def test_a_build_without_upload_is_never_blocked(self):
+        calls = []
+        with mock.patch.object(pipeline.common, "load_history", return_value=self._history(2)), \
+                mock.patch.object(pipeline.subprocess, "run",
+                                  side_effect=lambda *a, **k: calls.append(a) or mock.Mock(returncode=3)), \
+                mock.patch.object(sys, "argv", ["pipeline.py", "--no-upload"]):
+            try:
+                pipeline.main()
+            except SystemExit:
+                pass
+        self.assertTrue(calls, "--no-upload is a review build and must always run")
+
+    def test_the_workflow_has_two_attempts(self):
+        text = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "weekly.yml").read_text()
+        self.assertEqual(text.count("- cron:"), 2)
+        self.assertNotIn('cron: "0 6 * * *"', text, "the top of the hour is the busiest minute for GitHub's scheduler")

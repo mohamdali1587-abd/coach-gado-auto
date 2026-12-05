@@ -16,6 +16,7 @@ import argparse
 import subprocess
 import sys
 import time
+from datetime import datetime, timedelta, timezone
 
 import common
 import generate_script
@@ -29,6 +30,28 @@ def step(name: str, command: list[str], allow_codes: tuple = ()) -> int:
         raise SystemExit(f"step '{name}' failed with exit code {result.returncode}")
     common.log(f"=== {name} done in {time.time() - started:.1f}s ===")
     return result.returncode
+
+
+# Two scheduled attempts plus a manual fallback must never add up to two videos
+# in one day, and a late scheduled run must not publish after the fallback did.
+PUBLISH_WINDOW_HOURS = 20
+
+
+def published_recently(hours: float = PUBLISH_WINDOW_HOURS) -> dict | None:
+    """The video published within the last `hours`, if history.json has one."""
+    history = common.load_history()
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=hours)
+    for video in reversed(history.get("videos", [])):
+        stamp = str(video.get("date") or "")
+        try:
+            when = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=timezone.utc)
+        if when >= cutoff:
+            return video
+    return None
 
 
 def main() -> None:
@@ -51,7 +74,18 @@ def main() -> None:
     parser.add_argument("--sample-script", action="store_true",
                         help="use the built-in sample script instead of Gemini (real voice, real footage)")
     parser.add_argument("--orientation", default=None, choices=["portrait", "landscape"])
+    parser.add_argument("--force", action="store_true",
+                        help="publish even when a video already went out in the last 20 hours")
     args = parser.parse_args()
+
+    if not args.no_upload and not args.force:
+        recent = published_recently()
+        if recent:
+            common.log(
+                f"already published {recent.get('title')!r} at {recent.get('date')} "
+                f"({recent.get('url')}); skipping so the channel stays at one video a day"
+            )
+            return
 
     python = sys.executable
     offline = ["--offline"] if args.offline else []

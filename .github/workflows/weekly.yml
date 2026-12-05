@@ -1,11 +1,17 @@
 name: Daily video
 
-# One video every day 06:00 UTC (08:00 Cairo in winter, 09:00 in summer),
+# One video every day around 06:00 UTC (08:00 Cairo in winter, 09:00 in summer),
 # plus a manual run button. Scripts come only from the reviewed queue in
 # scripts/queue/; an empty queue skips the run and publishes nothing.
+#
+# GitHub's free scheduler is best effort: a run can start minutes or hours late,
+# and the top of the hour is its busiest moment. So the day has two attempts at
+# off-peak minutes, and pipeline.py refuses to publish when history.json already
+# has a video from the last 20 hours - two crons can never mean two videos.
 on:
   schedule:
-    - cron: "0 6 * * *"
+    - cron: "2 6 * * *"    # first attempt, 08:02 Cairo
+    - cron: "32 6 * * *"   # second attempt, 08:32 Cairo, in case the first is dropped
   workflow_dispatch:
     inputs:
       privacy:
