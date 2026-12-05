@@ -9,8 +9,9 @@
       "template": "protein",
       "youtube_id": "MKdYbKECPGI",
       "url": "https://youtu.be/MKdYbKECPGI",
-      "privacy": "private",
-      "script_id": "coach-gado-001"
+      "privacy": "unlisted",
+      "script_id": "coach-gado-001",
+      "visibility_note": "not in YouTube Studio published content (checked 2026-12-05); the link still resolves publicly, so it is unlisted, not public"
     },
     {
       "date": "2026-12-04T14:42:18+00:00",
