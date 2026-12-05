@@ -731,22 +731,37 @@ class OneVideoPerDayTests(unittest.TestCase):
     """Two scheduled attempts and a manual fallback must still mean one video."""
 
     @staticmethod
-    def _history(hours_ago: float) -> dict:
-        stamp = (datetime.now(timezone.utc) - timedelta(hours=hours_ago)).replace(microsecond=0).isoformat()
+    def _history(stamp: str) -> dict:
         return {"version": 1, "videos": [{"date": stamp, "title": "Done", "url": "https://youtu.be/x"}],
                 "topics": [], "templates": []}
 
-    def test_a_video_from_an_hour_ago_counts_as_published_today(self):
-        with mock.patch.object(pipeline.common, "load_history", return_value=self._history(1)):
-            self.assertIsNotNone(pipeline.published_recently())
+    @staticmethod
+    def _now(stamp: str):
+        moment = datetime.fromisoformat(stamp)
+        return mock.patch.object(pipeline, "_now", return_value=moment)
 
-    def test_yesterdays_video_does_not_block_the_next_run(self):
-        with mock.patch.object(pipeline.common, "load_history", return_value=self._history(26)):
-            self.assertIsNone(pipeline.published_recently())
+    def test_a_video_from_an_hour_ago_counts_as_published_today(self):
+        with mock.patch.object(pipeline.common, "load_history",
+                               return_value=self._history("2026-12-05T15:30:10+00:00")):
+            self.assertIsNotNone(pipeline.published_today(datetime(2026, 12, 5, 18, 0, tzinfo=timezone.utc)))
+
+    def test_yesterdays_late_publish_does_not_block_tomorrow_morning(self):
+        # 003 went out at 17:30 Cairo on Dec 5; the 08:35 Cairo fallback on Dec 6 must still run.
+        with mock.patch.object(pipeline.common, "load_history",
+                               return_value=self._history("2026-12-05T15:30:10+00:00")):
+            self.assertIsNone(pipeline.published_today(datetime(2026, 12, 6, 6, 35, tzinfo=timezone.utc)))
+
+    def test_a_publish_after_midnight_cairo_blocks_that_same_cairo_day(self):
+        # 00:30 Cairo on Dec 6 counts as Dec 6, so the 08:02 run that morning must skip.
+        with mock.patch.object(pipeline.common, "load_history",
+                               return_value=self._history("2026-12-05T22:30:00+00:00")):
+            self.assertIsNotNone(pipeline.published_today(datetime(2026, 12, 6, 6, 2, tzinfo=timezone.utc)))
 
     def test_the_run_stops_before_building_anything(self):
         calls = []
-        with mock.patch.object(pipeline.common, "load_history", return_value=self._history(2)), \
+        with mock.patch.object(pipeline.common, "load_history",
+                               return_value=self._history("2026-12-05T15:30:10+00:00")), \
+                self._now("2026-12-05T18:00:00+00:00"), \
                 mock.patch.object(pipeline.subprocess, "run", side_effect=lambda *a, **k: calls.append(a)), \
                 mock.patch.object(sys, "argv", ["pipeline.py"]):
             pipeline.main()
@@ -754,7 +769,9 @@ class OneVideoPerDayTests(unittest.TestCase):
 
     def test_a_build_without_upload_is_never_blocked(self):
         calls = []
-        with mock.patch.object(pipeline.common, "load_history", return_value=self._history(2)), \
+        with mock.patch.object(pipeline.common, "load_history",
+                               return_value=self._history("2026-12-05T15:30:10+00:00")), \
+                self._now("2026-12-05T18:00:00+00:00"), \
                 mock.patch.object(pipeline.subprocess, "run",
                                   side_effect=lambda *a, **k: calls.append(a) or mock.Mock(returncode=3)), \
                 mock.patch.object(sys, "argv", ["pipeline.py", "--no-upload"]):

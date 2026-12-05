@@ -16,7 +16,8 @@ import argparse
 import subprocess
 import sys
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 import common
 import generate_script
@@ -34,13 +35,24 @@ def step(name: str, command: list[str], allow_codes: tuple = ()) -> int:
 
 # Two scheduled attempts plus a manual fallback must never add up to two videos
 # in one day, and a late scheduled run must not publish after the fallback did.
-PUBLISH_WINDOW_HOURS = 20
+# The rule is the Cairo calendar day rather than a fixed number of hours: a run
+# that lands hours late still counts as that day's video, and the next morning's
+# 08:00 attempt is never blocked by yesterday's late publish.
+CHANNEL_TZ = ZoneInfo("Africa/Cairo")
 
 
-def published_recently(hours: float = PUBLISH_WINDOW_HOURS) -> dict | None:
-    """The video published within the last `hours`, if history.json has one."""
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _cairo_day(when: datetime) -> date:
+    return when.astimezone(CHANNEL_TZ).date()
+
+
+def published_today(now: datetime | None = None) -> dict | None:
+    """The video already published today in Cairo, if history.json has one."""
     history = common.load_history()
-    cutoff = datetime.now(timezone.utc) - timedelta(hours=hours)
+    today = _cairo_day(now or _now())
     for video in reversed(history.get("videos", [])):
         stamp = str(video.get("date") or "")
         try:
@@ -49,7 +61,7 @@ def published_recently(hours: float = PUBLISH_WINDOW_HOURS) -> dict | None:
             continue
         if when.tzinfo is None:
             when = when.replace(tzinfo=timezone.utc)
-        if when >= cutoff:
+        if _cairo_day(when) == today:
             return video
     return None
 
@@ -79,7 +91,7 @@ def main() -> None:
     args = parser.parse_args()
 
     if not args.no_upload and not args.force:
-        recent = published_recently()
+        recent = published_today()
         if recent:
             common.log(
                 f"already published {recent.get('title')!r} at {recent.get('date')} "
