@@ -24,14 +24,27 @@
       "youtube_id": "OnlTzjAOxbw",
       "url": "https://youtu.be/OnlTzjAOxbw",
       "privacy": "public"
+    },
+    {
+      "date": "2026-12-05T15:30:10+00:00",
+      "script_id": "coach-gado-003",
+      "slug": "the-10-minute-walk-that-does-more-than-you-think",
+      "title": "The 10-minute walk that does more than you think",
+      "topic": "The 10-minute walk that does more than you think",
+      "template": "plateau",
+      "youtube_id": "rjpJbcHXJ9s",
+      "url": "https://youtu.be/rjpJbcHXJ9s",
+      "privacy": "public"
     }
   ],
   "topics": [
     "Why your fat loss stalls at home",
-    "Hungry again by 10 AM? Look at your breakfast"
+    "Hungry again by 10 AM? Look at your breakfast",
+    "The 10-minute walk that does more than you think"
   ],
   "templates": [
     "protein",
-    "routine"
+    "routine",
+    "plateau"
   ]
 }
