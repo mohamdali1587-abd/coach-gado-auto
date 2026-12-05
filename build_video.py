@@ -98,17 +98,20 @@ def foreground_box(source_w: int, source_h: int, width: int, height: int,
 
 
 def normalize_clip(source, target, width: int, height: int, seconds: float,
-                   fps: int = FPS, fill: str = "blur", cover: float = 0.5) -> None:
+                   fps: int = FPS, fill: str = "blur", cover: float = 0.5,
+                   overlay=None) -> None:
     """Fit the whole frame into the canvas and fill the gaps with a blurred copy.
 
     Most stock footage is landscape, and cropping it to 9:16 cuts the subject
     out of the shot. Filling keeps the full picture and looks deliberate.
     `fill="crop"` keeps the old cover-and-crop behaviour.
+    `overlay` is a transparent PNG drawn on top of the footage, so the brand
+    headline sits on the real clip instead of replacing it with a still.
     """
     if fill == "crop":
         graph = (
             f"[0:v]scale={width}:{height}:force_original_aspect_ratio=increase:force_divisible_by=2,"
-            f"crop={width}:{height},setsar=1,fps={fps}[out]"
+            f"crop={width}:{height},setsar=1,fps={fps}[base]"
         )
     else:
         source_w, source_h = probe_size(source)
@@ -119,12 +122,18 @@ def normalize_clip(source, target, width: int, height: int, seconds: float,
             f"crop={width}:{height},gblur=sigma=32,eq=brightness=-0.10[back];"
             f"[fg]scale={box_w}:{box_h}:force_original_aspect_ratio=increase:force_divisible_by=2,"
             f"crop={box_w}:{box_h}[front];"
-            f"[back][front]overlay=(W-w)/2:(H-h)/2,setsar=1,fps={fps}[out]"
+            f"[back][front]overlay=(W-w)/2:(H-h)/2,setsar=1,fps={fps}[base]"
         )
+    if overlay:
+        graph += ";[base][1:v]overlay=0:0[out]"
+    else:
+        graph = graph.replace("[base]", "[out]")
     common.run(
         [
             "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-            "-stream_loop", "-1", "-i", str(source), "-t", f"{max(seconds, 0.5):.3f}",
+            "-stream_loop", "-1", "-i", str(source),
+            *(["-i", str(overlay)] if overlay else []),
+            "-t", f"{max(seconds, 0.5):.3f}",
             "-filter_complex", graph, "-map", "[out]",
             "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
             "-pix_fmt", "yuv420p", str(target),
@@ -199,9 +208,12 @@ def build_ratio(script: dict, ratio: str, args) -> dict:
                 ]
             )
         target = work / f"norm_{index:02d}.mp4"
-        normalize_clip(source, target, width, height, seconds, args.fps, args.fill, args.fill_cover)
+        overlay = common.OVERLAY_DIR / f"frame_{index:02d}_{width}x{height}.png"
+        normalize_clip(source, target, width, height, seconds, args.fps, args.fill, args.fill_cover,
+                       overlay=overlay if overlay.exists() else None)
         clips_paths.append(target)
-        common.log(f"scene {index}: {seconds:.2f}s from {source.name}")
+        common.log(f"scene {index}: {seconds:.2f}s from {source.name}"
+                   + (" with headline overlay" if overlay.exists() else ""))
 
     with quiet():
         movie_clips = [VideoFileClip(str(path)) for path in clips_paths]

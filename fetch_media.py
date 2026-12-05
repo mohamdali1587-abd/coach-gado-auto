@@ -58,9 +58,18 @@ PER_PAGE = 15
 CREDITS_PATH = common.MEDIA_DIR / "credits.txt"
 QUALITIES = ("large", "medium", "small", "tiny")
 DEFAULT_MIN_RELEVANCE = 0.5
-MAX_CHECKS_PER_SCENE = 5
-VISION_MIN_INTERVAL = 20.0
+MAX_CHECKS_PER_SCENE = 3
+# The free Gemini tier allows a few calls a minute; the lite model has the most
+# room, so the gap between frame checks is short but still polite.
+VISION_MIN_INTERVAL = float(common.get_env("VISION_MIN_INTERVAL", "8"))
 _last_vision_call = 0.0
+# Every scene is real footage now. These searches are the last resort when a
+# scene's own words find nothing: the frame check still decides, so a clip is
+# only used when it honestly illustrates the line, and the narration is never cut.
+GENERIC_QUERIES = ("home workout", "walking outdoors", "healthy food", "stretching", "drinking water")
+BRAND_VISUALS = {"brand frame", "brand", "brand-frame", "text card", "card", "headline"}
+OVERLAY_DIR = common.OUTPUT_DIR / "overlay"
+LIBRARY_PATH = common.ASSETS_DIR / "clip_library.json"
 
 # Words that carry no search value in a stock library, and fitness words mapped
 # to the plain term a stock library actually indexes.
@@ -71,6 +80,16 @@ NOISE_WORDS = {
     "slowly", "calm", "calmly", "controlled", "single", "two", "three", "one",
     "after", "before", "while", "during", "then", "into", "from", "over", "again",
     "next", "to", "up", "out", "down", "off", "about", "that", "this",
+    # plain grammar: without these a narration becomes a search like "fix is"
+    "is", "are", "was", "were", "be", "been", "being", "am", "it", "its", "it's",
+    "i", "you", "your", "yours", "we", "our", "us", "me", "my", "he", "she",
+    "him", "them", "they", "who", "what", "which", "when", "where", "why", "how",
+    "do", "does", "did", "done", "have", "has", "had", "will", "would", "can",
+    "could", "should", "may", "might", "must", "not", "no", "but", "if", "than",
+    "so", "just", "only", "even", "still", "too", "also", "all", "any", "more",
+    "most", "much", "many", "get", "got", "make", "makes", "made", "take", "takes",
+    "need", "needs", "want", "wants", "keep", "keeps", "go", "goes", "going",
+    "here", "there", "now", "every", "each", "same", "other", "another", "something",
 }
 TERM_MAP = {
     "exercise": "workout",
@@ -336,7 +355,7 @@ def still_clip(frame, path, seconds: float, width: int, height: int) -> None:
 def write_credits(clips: list[dict]) -> None:
     lines = ["Stock footage from Pixabay (https://pixabay.com) — free for commercial use under the Pixabay Content License.", ""]
     for clip in clips:
-        if clip.get("source") != "pixabay":
+        if clip.get("source") not in ("pixabay", "library"):
             continue
         lines.append(
             f"Scene {clip['scene']:02d}: {clip.get('author') or 'Pixabay contributor'} — {clip.get('page') or 'https://pixabay.com/videos/'}"
@@ -422,6 +441,67 @@ def save_review_frame(clip, index: int):
         return clip
 
 
+def scene_overlay(scene: dict) -> dict | None:
+    """The text that belongs on top of this scene's footage, if any.
+
+    A reviewed script can ask for a headline with "overlay". Older scripts used
+    "brand" for a full-frame text card; that is read as an overlay now, so the
+    same script plays over real footage instead of a still.
+    """
+    for key in ("overlay", "brand"):
+        block = scene.get(key)
+        if isinstance(block, dict) and str(block.get("headline") or "").strip():
+            return {
+                "headline": " ".join(str(block.get("headline")).split()),
+                "kicker": " ".join(str(block.get("kicker") or "").split()),
+            }
+    return None
+
+
+def footage_query(scene: dict) -> str:
+    """The words to search a stock library with for this scene.
+
+    A scene that used to ask for a text card has no useful search words of its
+    own, so its spoken line supplies them instead of the words "brand frame".
+    """
+    visual = " ".join(str(scene.get("visual") or "").split())
+    if visual and visual.lower() not in BRAND_VISUALS:
+        return visual[:100]
+    words = keywords(str(scene.get("narration") or ""))
+    return " ".join(words[:2]) if words else FALLBACK_QUERY
+
+
+def load_library() -> list[dict]:
+    """Clips that were downloaded and frame-checked once, ready to reuse."""
+    data = common.load_json(LIBRARY_PATH, default=None) or {}
+    clips = data.get("clips") if isinstance(data, dict) else None
+    return [c for c in (clips or []) if isinstance(c, dict) and c.get("url")]
+
+
+def library_candidates(library: list[dict], query: str, used_ids: set,
+                       limit: int = 3, min_score: float = 0.5) -> list[dict]:
+    """Vetted clips whose own labels overlap the scene's words, best first."""
+    terms = set(keywords(query))
+    if not terms:
+        return []
+    scored = []
+    for item in library:
+        if item.get("id") in used_ids:
+            continue
+        labels: set[str] = set()
+        for field in ("query", "shows", "tags"):
+            value = item.get(field)
+            if isinstance(value, list):
+                labels |= {str(v).lower() for v in value}
+            elif value:
+                labels |= set(keywords(str(value)))
+        score = len(terms & labels) / len(terms)
+        if score >= min_score:
+            scored.append((score, item))
+    scored.sort(key=lambda pair: -pair[0])
+    return [item for _, item in scored[:limit]]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Fetch stock clips for each scene from Pixabay.")
     parser.add_argument("--script", default=str(common.SCRIPT_PATH))
@@ -451,41 +531,27 @@ def main() -> None:
     verify = bool(vision_key)
     want_portrait = args.orientation == "portrait"
 
-    manifest = {"orientation": args.orientation, "source": "pixabay", "clips": [], "dropped": []}
+    manifest = {"orientation": args.orientation, "source": "pixabay", "clips": [],
+                "dropped": [], "cards": []}
     kept: list[tuple[int, dict, dict]] = []
     used_ids: set = set()
+    library = load_library()
     total_words = sum(common.word_count(s.get("narration", "")) for s in scenes) or 1
 
     for index, scene in enumerate(scenes, start=1):
         share = common.word_count(scene.get("narration", "")) / total_words
         seconds = max(3.0, round(share * 62, 1))
         target = common.MEDIA_DIR / f"scene_{index:02d}.mp4"
-        visual = (scene.get("visual") or FALLBACK_QUERY).strip()[:100]
+        visual = footage_query(scene)
 
-        brand = scene.get("brand") or {}
-        if isinstance(brand, dict) and (brand.get("headline") or "").strip():
-            frame = common.OUTPUT_DIR / "brand" / f"frame_{index:02d}.png"
-            brand_frames.render(
-                frame,
-                brand["headline"],
-                brand.get("kicker", ""),
-                brand.get("footer") or brand_frames.BRAND_LINE,
-                args.width,
-                args.height,
-            )
-            still_clip(frame, target, seconds, args.width, args.height)
-            common.log(f"scene {index}: brand frame {brand['headline']!r} ({seconds}s)")
-            entry = {
-                "scene": index,
-                "path": target.name,
-                "query": brand["headline"],
-                "source": "brand",
-                "frame": str(frame),
-                "verified": True,
-            }
-            manifest["clips"].append(entry)
-            kept.append((index, scene, entry))
-            continue
+        overlay = scene_overlay(scene)
+        if overlay:
+            for frame_w, frame_h in ((1080, 1920), (1920, 1080)):
+                brand_frames.render_overlay(
+                    OVERLAY_DIR / f"frame_{index:02d}_{frame_w}x{frame_h}.png",
+                    overlay["headline"], overlay["kicker"], frame_w, frame_h,
+                )
+            common.log(f"scene {index}: headline {overlay['headline']!r} sits on top of the footage")
 
         if args.offline:
             common.log(f"scene {index}: offline clip ({seconds}s)")
@@ -503,9 +569,34 @@ def main() -> None:
             continue
 
         entry = None
+        # 1) a clip that was vetted for the library needs no search and no frame check
+        for item in library_candidates(library, visual, used_ids):
+            try:
+                download(item["url"], target)
+            except Exception as exc:  # noqa: BLE001 - try the next one
+                common.warn(f"scene {index}: library clip {item.get('id')} download failed ({exc})")
+                continue
+            used_ids.add(item.get("id"))
+            entry = {
+                "scene": index,
+                "path": target.name,
+                "query": item.get("query") or visual,
+                "source": "library",
+                "pixabay_id": item.get("id"),
+                "page": item.get("page"),
+                "author": item.get("author"),
+                "verified": True,
+                "shows": item.get("shows", ""),
+            }
+            break
+
         vision_checks = 0
         vision_down = False
-        for attempt_query in build_queries(visual):
+        queries = build_queries(visual)
+        for fallback_query in GENERIC_QUERIES:
+            if fallback_query not in queries:
+                queries.append(fallback_query)
+        for attempt_query in ([] if entry else queries):
             try:
                 hits = rank_hits(search(attempt_query, api_key), want_portrait)
             except RuntimeError as exc:
@@ -579,50 +670,51 @@ def main() -> None:
             common.log(f"scene {index}: nothing relevant for {attempt_query!r}, trying the next query")
 
         if not entry:
-            if args.keep_missing or args.offline:
-                common.warn(f"scene {index}: no stock clip found, using a dark placeholder")
-                offline_clip(target, seconds, args.width, args.height, index)
-                entry = {"scene": index, "path": target.name, "query": visual, "source": "placeholder"}
-            else:
-                common.warn(
-                    f"scene {index}: no clip shows {visual!r}; dropping this scene "
-                    "instead of using footage that does not match the line"
+            # the narration is fixed, so a scene is never cut for missing footage:
+            # it falls back to a text card and the run says so loudly
+            frame = common.OUTPUT_DIR / "brand" / f"frame_{index:02d}.png"
+            if overlay:
+                brand_frames.render(
+                    frame, overlay["headline"], overlay["kicker"],
+                    brand_frames.BRAND_LINE, args.width, args.height,
                 )
-                manifest["dropped"].append({"scene": index, "visual": visual})
-                continue
+            else:
+                brand_frames.render(
+                    frame, " ".join(str(scene.get("narration") or "").split()[:6]).upper(),
+                    "No matching footage", brand_frames.BRAND_LINE, args.width, args.height,
+                )
+            still_clip(frame, target, seconds, args.width, args.height)
+            common.warn(
+                f"scene {index}: no real footage for {visual!r}; using a text card so the "
+                "narration stays intact"
+            )
+            entry = {
+                "scene": index,
+                "path": target.name,
+                "query": visual,
+                "source": "card",
+                "frame": str(frame),
+                "verified": False,
+            }
+            manifest["cards"].append({"scene": index, "visual": visual})
 
         common.log(f"scene {index}: {entry.get('source')} clip for {entry.get('query')!r}")
-        if entry.get("source") == "pixabay" and not verify:
+        if entry.get("source") in ("pixabay", "library") and not verify:
             save_review_frame(target, index)
         manifest["clips"].append(entry)
         kept.append((index, scene, entry))
         time.sleep(1.2)
 
     if manifest["dropped"]:
-        if len(kept) < 2:
-            raise SystemExit(
-                f"only {len(kept)} scene(s) found relevant footage; refusing to build a video "
-                f"from {[d['visual'] for d in manifest['dropped']]}"
-            )
-        # keep the script, the voice and the clips in step: renumber what survived
-        temps = []
-        for position, (original, _, entry) in enumerate(kept, start=1):
-            old = common.MEDIA_DIR / f"scene_{original:02d}.mp4"
-            temp = common.MEDIA_DIR / f"tmp_{position:02d}.mp4"
-            if old.exists():
-                old.replace(temp)
-            temps.append((position, temp, entry))
-        for position, temp, entry in temps:
-            final = common.MEDIA_DIR / f"scene_{position:02d}.mp4"
-            if temp.exists():
-                temp.replace(final)
-            entry["scene"] = position
-            entry["path"] = final.name
-        script["scenes"] = [scene for _, scene, _ in kept]
-        common.save_json(Path(args.script), script)
-        common.log(
-            f"dropped {len(manifest['dropped'])} scene(s) with no matching footage; "
-            f"script.json now has {len(script['scenes'])} scenes"
+        # nothing is dropped any more: the narration is fixed, so a scene without
+        # footage becomes a text card instead of disappearing from the script
+        common.warn(f"scenes without footage: {[d['visual'] for d in manifest['dropped']]}")
+
+    footage = [c for c in manifest["clips"] if c.get("source") in ("pixabay", "library", "cache")]
+    if not args.offline and len(footage) < 2:
+        raise SystemExit(
+            f"only {len(footage)} scene(s) got real footage; refusing to build a slideshow. "
+            "Check the Pixabay key, the quota and the scene visuals in the script."
         )
 
     common.save_json(common.MEDIA_MANIFEST, manifest)
@@ -630,8 +722,8 @@ def main() -> None:
     missing = [c["scene"] for c in manifest["clips"] if c.get("source") == "placeholder"]
     common.log(f"media ready: {len(manifest['clips'])} clips, placeholders: {missing or 'none'}")
     for clip in manifest["clips"]:
-        if clip.get("source") == "brand":
-            common.log(f"brand frame: scene {clip['scene']} {clip.get('query')!r} - no stock needed")
+        if clip.get("source") == "card":
+            common.log(f"text card: scene {clip['scene']} {clip.get('query')!r} - no footage matched")
             continue
         if "verified" in clip:
             state = "pass" if clip["verified"] else "fail"
@@ -644,6 +736,7 @@ def main() -> None:
     print(json.dumps({
         "clips": len(manifest["clips"]),
         "placeholders": missing,
+        "cards": [c["scene"] for c in manifest["cards"]],
         "dropped": [d["visual"] for d in manifest["dropped"]],
     }))
 

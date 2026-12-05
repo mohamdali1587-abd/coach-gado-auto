@@ -5,8 +5,10 @@ Run with:  python -m unittest discover -s tests -t . -v
 from __future__ import annotations
 
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -18,6 +20,7 @@ import generate_script
 import thumbnail
 import tts
 import upload
+import vet_library
 
 
 class CommonTests(unittest.TestCase):
@@ -598,3 +601,125 @@ class MarketingFlagTests(unittest.TestCase):
         text = ("Walk eight thousand steps a day and keep 3 sessions a week. "
                 "Give it 4 weeks and compare your notes, 100 percent honestly.")
         self.assertEqual(common.marketing_flags(text), [])
+
+
+class RealFootageTests(unittest.TestCase):
+    """The channel is built from real footage: the words sit on top of the clip."""
+
+    def test_overlay_is_transparent_and_matches_the_canvas(self):
+        import tempfile
+
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as folder:
+            for width, height in ((1080, 1920), (1920, 1080)):
+                out = Path(folder) / f"overlay_{width}.png"
+                brand_frames.render_overlay(out, "TEN MINUTES | AFTER YOUR BIGGEST MEAL",
+                                            "The habit", width, height)
+                with Image.open(out) as image:
+                    self.assertEqual(image.size, (width, height))
+                    self.assertEqual(image.mode, "RGBA")
+                    # the corners stay clear, so the footage shows through
+                    self.assertEqual(image.getpixel((4, 4))[3], 0)
+                    # the text block itself is opaque somewhere in the upper half
+                    alpha = image.crop((0, 0, width, height // 2)).getchannel("A")
+                    self.assertGreater(alpha.getextrema()[1], 200)
+
+    def test_a_scene_overlay_can_come_from_overlay_or_legacy_brand(self):
+        self.assertEqual(
+            fetch_media.scene_overlay({"overlay": {"headline": "slow counts", "kicker": "No gym"}}),
+            {"headline": "slow counts", "kicker": "No gym"},
+        )
+        self.assertEqual(
+            fetch_media.scene_overlay({"brand": {"headline": "HABITS BEAT | WILLPOWER"}}),
+            {"headline": "HABITS BEAT | WILLPOWER", "kicker": ""},
+        )
+        self.assertIsNone(fetch_media.scene_overlay({"narration": "no text here"}))
+
+    def test_a_brand_scene_still_searches_for_footage(self):
+        # the old card scenes had no usable search words of their own
+        scene = {"narration": "Walk ten minutes, right after your biggest meal.",
+                 "visual": "brand frame"}
+        query = fetch_media.footage_query(scene)
+        self.assertNotIn("brand", query.lower())
+        self.assertTrue(query)
+        self.assertEqual(fetch_media.footage_query({"visual": "walking stairs"}), "walking stairs")
+
+    def test_library_clips_are_picked_by_their_own_labels(self):
+        library = [
+            {"id": 1, "url": "u1", "query": "walking outdoors", "shows": "woman walking in a park"},
+            {"id": 2, "url": "u2", "query": "eggs breakfast", "shows": "frying eggs"},
+            {"id": 3, "url": "u3", "query": "walking dog", "shows": "walking a dog"},
+        ]
+        picks = fetch_media.library_candidates(library, "walking park", used_ids=set())
+        self.assertEqual([item["id"] for item in picks][0], 1)
+        self.assertNotIn(2, [item["id"] for item in picks])
+        self.assertEqual(fetch_media.library_candidates(library, "walking park", used_ids={1})[0]["id"], 3)
+        self.assertEqual(fetch_media.library_candidates(library, "squat rack", used_ids=set()), [])
+
+    def test_normalizing_draws_the_overlay_over_the_clip(self):
+        from unittest import mock
+
+        calls = []
+        with mock.patch.object(build_video.common, "run", side_effect=lambda c, **k: calls.append(c)), \
+                mock.patch.object(build_video, "probe_size", return_value=(1920, 1080)):
+            build_video.normalize_clip("scene.mp4", "norm.mp4", 1080, 1920, 4.0,
+                                       overlay=Path("overlay.png"))
+            build_video.normalize_clip("scene.mp4", "norm.mp4", 1080, 1920, 4.0)
+        with_overlay, without = calls
+        self.assertEqual(with_overlay.count("-i"), 2)
+        self.assertIn("overlay.png", with_overlay)
+        graph = with_overlay[with_overlay.index("-filter_complex") + 1]
+        self.assertIn("[base][1:v]overlay=0:0[out]", graph)
+        self.assertEqual(without.count("-i"), 1)
+        self.assertNotIn("[base]", without[without.index("-filter_complex") + 1])
+
+    def test_the_queue_scripts_ask_for_footage_not_cards(self):
+        queue = Path(__file__).resolve().parents[1] / "scripts" / "queue"
+        for name in ("coach-gado-003", "coach-gado-004", "coach-gado-005",
+                     "coach-gado-006", "coach-gado-007", "coach-gado-008"):
+            script = common.load_json(queue / f"{name}.json")
+            overlays = 0
+            for scene in script["scenes"]:
+                self.assertNotIn("brand", scene, f"{name} still has a text-card scene")
+                visual = scene["visual"].strip().lower()
+                self.assertTrue(visual, f"{name} has a scene with no footage words")
+                self.assertNotEqual(visual, "brand frame", f"{name} searches for a brand frame")
+                self.assertLessEqual(len(visual.split()), 4)
+                if scene.get("overlay"):
+                    overlays += 1
+                    self.assertTrue(scene["overlay"]["headline"].strip())
+            self.assertLessEqual(overlays, 2, f"{name} leans on overlay text too much")
+
+
+class ClipLibraryTests(unittest.TestCase):
+    """The vetted library has to cover the words the queued scripts ask for."""
+
+    def test_every_queued_visual_matches_a_library_theme(self):
+        queue = Path(__file__).resolve().parents[1] / "scripts" / "queue"
+        themes = vet_library.THEMES
+        for name in ("coach-gado-003", "coach-gado-004", "coach-gado-005",
+                     "coach-gado-006", "coach-gado-007", "coach-gado-008"):
+            for scene in common.load_json(queue / f"{name}.json")["scenes"]:
+                words = set(fetch_media.keywords(scene["visual"]))
+                best = max(
+                    (len(words & set(fetch_media.keywords(theme))) / len(words) for theme in themes),
+                    default=0.0,
+                )
+                self.assertGreaterEqual(best, 0.5, f"{name}: no library theme for {scene['visual']!r}")
+
+    def test_a_library_entry_is_downloadable_and_credited(self):
+        entry = {"id": 7, "url": "https://cdn.pixabay.com/video/x.mp4", "page": "https://pixabay.com/videos/id-7/",
+                 "author": "someone", "query": "walking park", "shows": "a park path", "tags": ["walking"]}
+        self.assertTrue(entry["url"].startswith("https://"))
+        with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as handle:
+            handle.write("")
+        try:
+            with mock.patch.object(fetch_media, "CREDITS_PATH", Path(handle.name)):
+                fetch_media.write_credits([{"scene": 1, "source": "library", "page": entry["page"],
+                                            "author": entry["author"]}])
+            text = Path(handle.name).read_text()
+        finally:
+            Path(handle.name).unlink(missing_ok=True)
+        self.assertIn("someone", text)
+        self.assertIn("pixabay.com/videos/id-7", text)

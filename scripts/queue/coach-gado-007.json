@@ -20,38 +20,29 @@
   "scenes": [
     {
       "narration": "You don't eat what you planned. You eat what you see.",
-      "visual": "fruit bowl",
-      "brand": null
+      "visual": "fruit bowl"
     },
     {
       "narration": "Whatever sits on the counter usually wins.",
-      "visual": "brand frame",
-      "brand": {
-        "kicker": "The counter wins",
+      "visual": "fruit kitchen",
+      "overlay": {
+        "kicker": "The rule",
         "headline": "WHAT YOU SEE | IS WHAT YOU EAT"
       }
     },
     {
       "narration": "So make the easy choice the visible one. Fruit on the counter, snacks in a closed cupboard.",
-      "visual": "brand frame",
-      "brand": {
-        "kicker": "Flip it",
-        "headline": "FRUIT OUT | SNACKS AWAY"
-      }
+      "visual": "cutting fruit"
     },
     {
       "narration": "And keep one ready protein in the fridge, so the fast option is a good one.",
-      "visual": "brand frame",
-      "brand": {
-        "kicker": "One ready protein",
-        "headline": "MAKE THE FAST OPTION | A GOOD ONE"
-      }
+      "visual": "opening fridge"
     },
     {
       "narration": "This is not discipline. It's design. Set it up once and it works every day.",
-      "visual": "brand frame",
-      "brand": {
-        "kicker": "Not discipline",
+      "visual": "kitchen cooking",
+      "overlay": {
+        "kicker": "Design",
         "headline": "DESIGN | NOT DISCIPLINE"
       }
     }

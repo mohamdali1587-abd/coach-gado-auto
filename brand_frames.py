@@ -249,6 +249,65 @@ def render(out_path, headline: str, kicker: str = "", footer: str = BRAND_LINE,
     return out_path
 
 
+def render_overlay(out_path, headline: str, kicker: str = "", width: int = 1080,
+                   height: int = 1920) -> Path:
+    """Draw the brand headline as transparent text, to sit on top of real footage.
+
+    The video is built from footage now, so the words go over the clip instead of
+    replacing it with a still card. A soft dark scrim keeps the type readable on a
+    bright shot, and the block sits in the upper part of the frame so it never
+    fights the burned subtitles at the bottom.
+    """
+    headline = (headline or "").strip().upper()
+    if not headline:
+        raise SystemExit("brand overlay needs a headline")
+
+    portrait = height > width
+    margin = 72 if portrait else 112
+    canvas = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(canvas)
+
+    max_text = width - margin * 2
+    font, lines, line_height = fit_headline(draw, headline, max_text, max_lines=3)
+    block_h = line_height * len(lines)
+    pad_y = 22
+
+    # the kicker sits inside the same scrim as the headline: over a bright shot a
+    # small white label above the scrim simply disappears
+    kicker = kicker.strip().upper()
+    kicker_h = 74 if kicker else 0
+    top = int(height * 0.20) if portrait else int(height * 0.14)
+    top += kicker_h
+    if top - kicker_h - pad_y < 24:
+        top = 24 + kicker_h + pad_y
+
+    # a full-bleed band: a box that stops mid-frame leaves a hard vertical edge
+    # on a wide shot, so the scrim runs edge to edge and only its top and bottom
+    # edges are visible
+    scrim = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    ImageDraw.Draw(scrim).rectangle(
+        [(0, top - kicker_h - pad_y), (width, top + block_h + pad_y)],
+        fill=(0, 0, 0, 150),
+    )
+    canvas = Image.alpha_composite(canvas, scrim)
+    draw = ImageDraw.Draw(canvas)
+
+    y = top
+    for line in lines:
+        draw.text((margin, y), line, font=font, fill=(*WHITE, 255))
+        y += line_height
+
+    if kicker:
+        kick_font = find_font(34 if portrait else 38)
+        draw.rectangle([(margin, top - 34), (margin + 40, top - 28)], fill=(*RED, 255))
+        draw_tracked(draw, (margin, top - 90), kicker, kick_font, (*WHITE, 255), 5)
+
+    out_path = Path(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    canvas.save(out_path, "PNG")
+    return out_path
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Render a Coach Gado brand frame.")
     parser.add_argument("--headline", required=True)
