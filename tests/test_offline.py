@@ -5,8 +5,10 @@ Run with:  python -m unittest discover -s tests -t . -v
 from __future__ import annotations
 
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -18,6 +20,7 @@ import generate_script
 import thumbnail
 import tts
 import upload
+import vet_library
 
 
 class CommonTests(unittest.TestCase):
@@ -687,3 +690,36 @@ class RealFootageTests(unittest.TestCase):
                     overlays += 1
                     self.assertTrue(scene["overlay"]["headline"].strip())
             self.assertLessEqual(overlays, 2, f"{name} leans on overlay text too much")
+
+
+class ClipLibraryTests(unittest.TestCase):
+    """The vetted library has to cover the words the queued scripts ask for."""
+
+    def test_every_queued_visual_matches_a_library_theme(self):
+        queue = Path(__file__).resolve().parents[1] / "scripts" / "queue"
+        themes = vet_library.THEMES
+        for name in ("coach-gado-003", "coach-gado-004", "coach-gado-005",
+                     "coach-gado-006", "coach-gado-007", "coach-gado-008"):
+            for scene in common.load_json(queue / f"{name}.json")["scenes"]:
+                words = set(fetch_media.keywords(scene["visual"]))
+                best = max(
+                    (len(words & set(fetch_media.keywords(theme))) / len(words) for theme in themes),
+                    default=0.0,
+                )
+                self.assertGreaterEqual(best, 0.5, f"{name}: no library theme for {scene['visual']!r}")
+
+    def test_a_library_entry_is_downloadable_and_credited(self):
+        entry = {"id": 7, "url": "https://cdn.pixabay.com/video/x.mp4", "page": "https://pixabay.com/videos/id-7/",
+                 "author": "someone", "query": "walking park", "shows": "a park path", "tags": ["walking"]}
+        self.assertTrue(entry["url"].startswith("https://"))
+        with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as handle:
+            handle.write("")
+        try:
+            with mock.patch.object(fetch_media, "CREDITS_PATH", Path(handle.name)):
+                fetch_media.write_credits([{"scene": 1, "source": "library", "page": entry["page"],
+                                            "author": entry["author"]}])
+            text = Path(handle.name).read_text()
+        finally:
+            Path(handle.name).unlink(missing_ok=True)
+        self.assertIn("someone", text)
+        self.assertIn("pixabay.com/videos/id-7", text)

@@ -270,7 +270,7 @@ def render_overlay(out_path, headline: str, kicker: str = "", width: int = 1080,
     max_text = width - margin * 2
     font, lines, line_height = fit_headline(draw, headline, max_text, max_lines=3)
     block_h = line_height * len(lines)
-    pad_x, pad_y = 30, 22
+    pad_y = 22
 
     # the kicker sits inside the same scrim as the headline: over a bright shot a
     # small white label above the scrim simply disappears
@@ -281,14 +281,12 @@ def render_overlay(out_path, headline: str, kicker: str = "", width: int = 1080,
     if top - kicker_h - pad_y < 24:
         top = 24 + kicker_h + pad_y
 
-    widest = int(max(draw.textlength(line, font=font) for line in lines))
+    # a full-bleed band: a box that stops mid-frame leaves a hard vertical edge
+    # on a wide shot, so the scrim runs edge to edge and only its top and bottom
+    # edges are visible
     scrim = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-    ImageDraw.Draw(scrim).rounded_rectangle(
-        [
-            (margin - pad_x, top - kicker_h - pad_y),
-            (min(margin + widest + pad_x, width - 24), top + block_h + pad_y),
-        ],
-        radius=16,
+    ImageDraw.Draw(scrim).rectangle(
+        [(0, top - kicker_h - pad_y), (width, top + block_h + pad_y)],
         fill=(0, 0, 0, 150),
     )
     canvas = Image.alpha_composite(canvas, scrim)

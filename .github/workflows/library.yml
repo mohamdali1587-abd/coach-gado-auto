@@ -1,0 +1,84 @@
+name: Clip library
+
+# One-time (and top-up) job: search Pixabay for the themes the channel needs,
+# frame-check the clips and record the ones that passed in
+# assets/clip_library.json. Daily runs then pick footage from that file instead
+# of searching and re-checking from scratch.
+
+on:
+  workflow_dispatch:
+    inputs:
+      per_theme:
+        description: "How many clips to keep for each theme"
+        type: string
+        default: "2"
+      themes:
+        description: "Only themes containing this word (empty = all)"
+        type: string
+        default: ""
+
+concurrency:
+  group: clip-library
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  vet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
+
+      - name: Install Python packages
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Vet the clips
+        env:
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          VISION_MIN_INTERVAL: "6"
+        run: |
+          args=(--per-theme "${{ github.event.inputs.per_theme || '2' }}")
+          if [ -n "${{ github.event.inputs.themes }}" ]; then
+            args+=(--themes "${{ github.event.inputs.themes }}")
+          fi
+          python vet_library.py "${args[@]}"
+
+      - name: Keep the library file
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: clip-library
+          path: assets/clip_library.json
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Record the library in the repo
+        if: success()
+        run: |
+          if git diff --quiet -- assets/clip_library.json; then
+            echo "clip library unchanged"
+            exit 0
+          fi
+          git config user.name "coach-gado-bot"
+          git config user.email "coach-gado-bot@users.noreply.github.com"
+          git add assets/clip_library.json
+          git commit -m "chore: vet stock clips into the library"
+          git push origin "HEAD:${{ github.ref_name }}"
