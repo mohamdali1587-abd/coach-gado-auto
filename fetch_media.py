@@ -80,6 +80,16 @@ NOISE_WORDS = {
     "slowly", "calm", "calmly", "controlled", "single", "two", "three", "one",
     "after", "before", "while", "during", "then", "into", "from", "over", "again",
     "next", "to", "up", "out", "down", "off", "about", "that", "this",
+    # plain grammar: without these a narration becomes a search like "fix is"
+    "is", "are", "was", "were", "be", "been", "being", "am", "it", "its", "it's",
+    "i", "you", "your", "yours", "we", "our", "us", "me", "my", "he", "she",
+    "him", "them", "they", "who", "what", "which", "when", "where", "why", "how",
+    "do", "does", "did", "done", "have", "has", "had", "will", "would", "can",
+    "could", "should", "may", "might", "must", "not", "no", "but", "if", "than",
+    "so", "just", "only", "even", "still", "too", "also", "all", "any", "more",
+    "most", "much", "many", "get", "got", "make", "makes", "made", "take", "takes",
+    "need", "needs", "want", "wants", "keep", "keeps", "go", "goes", "going",
+    "here", "there", "now", "every", "each", "same", "other", "another", "something",
 }
 TERM_MAP = {
     "exercise": "workout",

@@ -297,6 +297,9 @@ def normalize_script(raw: dict) -> dict:
         "hashtags": hashtags,
         "thumbnail_text": str(raw.get("thumbnail_text") or topic).strip().upper()[:45],
         "narration": " ".join(s["narration"] for s in scenes),
+        # the reviewed queue id travels with the script so history.json can record
+        # exactly which script was published
+        **({"id": script_id} if (script_id := str(raw.get("id") or "").strip()) else {}),
     }
 
 
