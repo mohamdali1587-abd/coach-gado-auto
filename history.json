@@ -35,16 +35,29 @@
       "youtube_id": "rjpJbcHXJ9s",
       "url": "https://youtu.be/rjpJbcHXJ9s",
       "privacy": "public"
+    },
+    {
+      "date": "2026-12-06T06:43:30+00:00",
+      "script_id": "coach-gado-004",
+      "slug": "short-sleep-makes-you-hungrier-the-next-day",
+      "title": "Short sleep makes you hungrier the next day",
+      "topic": "Short sleep makes you hungrier the next day",
+      "template": "mistakes",
+      "youtube_id": "iBqB4s66JwM",
+      "url": "https://youtu.be/iBqB4s66JwM",
+      "privacy": "public"
     }
   ],
   "topics": [
     "Why your fat loss stalls at home",
     "Hungry again by 10 AM? Look at your breakfast",
-    "The 10-minute walk that does more than you think"
+    "The 10-minute walk that does more than you think",
+    "Short sleep makes you hungrier the next day"
   ],
   "templates": [
     "protein",
     "routine",
-    "plateau"
+    "plateau",
+    "mistakes"
   ]
 }
