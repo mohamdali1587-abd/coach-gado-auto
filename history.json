@@ -46,18 +46,31 @@
       "youtube_id": "iBqB4s66JwM",
       "url": "https://youtu.be/iBqB4s66JwM",
       "privacy": "public"
+    },
+    {
+      "date": "2026-12-07T06:01:43+00:00",
+      "script_id": "coach-gado-005",
+      "slug": "the-easiest-calories-to-cut-are-in-your-glass",
+      "title": "The easiest calories to cut are in your glass",
+      "topic": "The easiest calories to cut are in your glass",
+      "template": "beginner",
+      "youtube_id": "d4Xf6ePsl2g",
+      "url": "https://youtu.be/d4Xf6ePsl2g",
+      "privacy": "public"
     }
   ],
   "topics": [
     "Why your fat loss stalls at home",
     "Hungry again by 10 AM? Look at your breakfast",
     "The 10-minute walk that does more than you think",
-    "Short sleep makes you hungrier the next day"
+    "Short sleep makes you hungrier the next day",
+    "The easiest calories to cut are in your glass"
   ],
   "templates": [
     "protein",
     "routine",
     "plateau",
-    "mistakes"
+    "mistakes",
+    "beginner"
   ]
 }
