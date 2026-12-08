@@ -1,7 +1,7 @@
 {
   "id": "coach-gado-008",
-  "title": "Don't let two days erase five",
-  "description": "Five disciplined days can quietly disappear between Friday night and Sunday. The fix isn't a strict weekend, it's one anchor habit that survives it - your walk or your protein breakfast, no matter what the day looks like. Then Monday is a continuation, not a restart. Calm, no hype, no promises.",
+  "title": "Friday doesn't undo five days. Saturday does.",
+  "description": "Five good days rarely die on Friday. They die on Saturday, when the plan stops. Keep one anchor habit through the loose days: a ten-minute walk after the big meal, or your protein breakfast even at eleven. One habit, not a perfect weekend. Calm, no hype, no promises.",
   "tags": [
     "fat loss",
     "weekend",
@@ -19,32 +19,40 @@
   ],
   "scenes": [
     {
-      "narration": "Five disciplined days can quietly disappear between Friday night and Sunday.",
-      "visual": "family cooking"
-    },
-    {
-      "narration": "Two loose days can erase five good ones. That's the weekend drift.",
+      "narration": "Friday doesn't undo five days. Saturday does.",
       "visual": "eating table family",
       "overlay": {
-        "kicker": "Weekend drift",
-        "headline": "TWO DAYS CAN | ERASE FIVE"
+        "kicker": "",
+        "headline": "SATURDAY IS | THE RISK"
       }
     },
     {
-      "narration": "The fix isn't a strict weekend. It's one anchor habit that survives it.",
+      "narration": "One habit, kept on the loose days, holds the week.",
       "visual": "walking park"
     },
     {
-      "narration": "Keep your walk, or keep your protein breakfast. Just one, no matter what the day looks like.",
+      "narration": "Pick your walk. Ten minutes after the big meal.",
+      "visual": "walking outdoors"
+    },
+    {
+      "narration": "Or keep your protein breakfast, even at eleven.",
       "visual": "eggs breakfast"
     },
     {
-      "narration": "One anchor keeps the rhythm, so Monday is a continuation, not a restart.",
-      "visual": "walking morning",
+      "narration": "Keep it on the messy days. That's the whole trick.",
+      "visual": "family cooking"
+    },
+    {
+      "narration": "Monday should be a continuation, not a restart.",
+      "visual": "waking up morning",
       "overlay": {
-        "kicker": "One anchor",
+        "kicker": "Design",
         "headline": "CONTINUE | DON'T RESTART"
       }
+    },
+    {
+      "narration": "Save this for Friday night.",
+      "visual": "eating table family"
     }
   ]
 }
