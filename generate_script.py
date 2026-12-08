@@ -261,8 +261,11 @@ def normalize_script(raw: dict) -> dict:
         if isinstance(overlay, dict):
             headline = " ".join(str(overlay.get("headline") or "").split())
             cta = " ".join(str(overlay.get("cta") or "").split())
+            number = str(overlay.get("number") or "").strip()
             if cta and not headline:
                 scene["overlay"] = {"cta": cta}
+            elif number and not headline:
+                scene["overlay"] = {"number": number}
             if headline:
                 scene["overlay"] = {
                     "headline": headline,
