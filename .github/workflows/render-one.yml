@@ -1,0 +1,67 @@
+name: Render one script (no upload)
+
+# Renders one script from the repo with the purffle-shorts layer and keeps the
+# video as an artifact. It never uploads: this is for previews and alternative
+# cuts, so the daily publish stays the only thing that touches YouTube.
+on:
+  workflow_dispatch:
+    inputs:
+      script_path:
+        description: "Path to the script JSON in the repo"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install ffmpeg and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core fonts-liberation
+
+      - name: Install Python packages
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install "git+https://github.com/Chamanrajragu/purffle-shorts@v3.1.0"
+
+      - name: Apply the blur-fill patch
+        run: |
+          SITE=$(python -c "import purffle_shorts, pathlib; print(pathlib.Path(purffle_shorts.__file__).resolve().parent.parent)")
+          echo "patching $SITE"
+          patch -p1 -d "$SITE" < patches/purffle-blur-fill.patch
+
+      - name: Render (no upload)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          SCRIPT_LANGUAGE: en
+          TTS_VOICE: ${{ vars.TTS_VOICE }}
+        run: |
+          python pipeline.py --script-file "${{ inputs.script_path }}" --no-upload --ratio 9x16
+
+      - name: Keep the video
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-${{ github.run_number }}
+          path: |
+            output/
+            media/manifest.json
+          retention-days: 14
+          if-no-files-found: warn

@@ -1,0 +1,86 @@
+diff --git a/purffle_shorts/config.py b/purffle_shorts/config.py
+index 1ca1e69..fcf4cad 100644
+--- a/purffle_shorts/config.py
++++ b/purffle_shorts/config.py
+@@ -149,6 +149,7 @@ class Settings:
+     video_encoder: str = "libx264"    # libx264|h264_videotoolbox|h264_nvenc|auto
+     crf: int = 21
+     preset: str = "veryfast"
++    fill: str = "cover"              # cover = crop to the frame; blur = keep the whole frame, blurred copy fills the sides
+     transition: str = "random"        # random|none|fade|slideup|...
+     transition_seconds: float = 0.35
+     max_shot_seconds: float = 4.5     # longer scenes are cut into several shots (0 = one shot per scene)
+@@ -323,6 +324,7 @@ class Settings:
+             video_encoder=_env("VIDEO_ENCODER", d.video_encoder),
+             crf=_int("CRF", d.crf),
+             preset=_env("PRESET", d.preset),
++            fill=(_env("FILL", d.fill) or "cover").lower(),
+             transition=_env("TRANSITION", d.transition).lower(),
+             transition_seconds=max(0.0, _float("TRANSITION_SECONDS", d.transition_seconds)),
+             max_shot_seconds=max(0.0, _float("MAX_SHOT_SECONDS", d.max_shot_seconds)),
+diff --git a/purffle_shorts/render.py b/purffle_shorts/render.py
+index acc4696..36fb9aa 100644
+--- a/purffle_shorts/render.py
++++ b/purffle_shorts/render.py
+@@ -56,6 +56,23 @@ def _encode_args(settings: Settings, final: bool) -> list[str]:
+             "-pix_fmt", "yuv420p", "-g", str(settings.fps * 2)]
+ 
+ 
++def _blur_fill(settings: Settings, grade: str = "") -> str:
++    """Fit the whole frame into the canvas and fill the gaps with a blurred, darkened copy of it.
++
++    Landscape stock cropped to 9:16 keeps about a third of the width and loses the subject, so the full
++    picture stays visible and the empty bands above and below get the same clip, blurred. The background
++    is blurred at a quarter size: the result looks the same and renders several times faster."""
++    W, H, F = settings.width, settings.height, settings.fps
++    bw, bh = max(32, W // 4), max(32, H // 4)
++    return (
++        "[0:v]split=2[bg][fg];"
++        f"[bg]scale={W}:{H}:force_original_aspect_ratio=increase:flags=bilinear,crop={W}:{H},"
++        f"scale={bw}:{bh},gblur=sigma=12,scale={W}:{H}:flags=bilinear,eq=brightness=-0.10[back];"
++        f"[fg]scale={W}:{H}:force_original_aspect_ratio=decrease:flags=lanczos[front];"
++        f"[back][front]overlay=(W-w)/2:(H-h)/2,setsar=1,fps={F}{grade}[vout]"
++    )
++
++
+ def prepare_segment(item: MediaItem, seconds: float, idx: int, settings: Settings, work: Path) -> Path:
+     W, H, F = settings.width, settings.height, settings.fps
+     out = work / f"seg{idx:02d}.mp4"
+@@ -64,6 +81,8 @@ def prepare_segment(item: MediaItem, seconds: float, idx: int, settings: Setting
+     cover = f"scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{H},setsar=1"
+     grade = _grade(settings)
+     enc = _encode_args(settings, final=False)
++    blur_fill = settings.fill in {"blur", "fit", "contain"}
++    blur_graph = _blur_fill(settings, grade) if blur_fill else ""
+ 
+     if item.kind == "video" and item.path:
+         src = item.duration or ffmpeg.duration(item.path)
+@@ -78,13 +97,24 @@ def prepare_segment(item: MediaItem, seconds: float, idx: int, settings: Setting
+             lo = min(0.5, max_start)
+             hi = max(lo, min(max_start, src * 0.35))
+             pre = ["-ss", f"{random.uniform(lo, hi):.2f}"]
+-        ffmpeg.run([*pre, "-i", str(item.path), "-t", f"{seconds:.3f}", "-an",
+-                    "-vf", f"{cover},fps={F}{grade}", *enc, "-frames:v", str(frames), str(out)],
+-                   label=f"segment {idx}")
++        if blur_fill:
++            ffmpeg.run([*pre, "-i", str(item.path), "-t", f"{seconds:.3f}", "-an",
++                        "-filter_complex", blur_graph, "-map", "[vout]", *enc,
++                        "-frames:v", str(frames), str(out)],
++                       label=f"segment {idx} (blur fill)")
++        else:
++            ffmpeg.run([*pre, "-i", str(item.path), "-t", f"{seconds:.3f}", "-an",
++                        "-vf", f"{cover},fps={F}{grade}", *enc, "-frames:v", str(frames), str(out)],
++                       label=f"segment {idx}")
+         return out
+ 
+     if item.kind == "image" and item.path:
+-        if settings.ken_burns:
++        if blur_fill:  # keep the whole picture, no zoom: the frame already has a blurred backdrop
++            ffmpeg.run(["-loop", "1", "-framerate", str(F), "-i", str(item.path), "-t", f"{seconds:.3f}",
++                        "-filter_complex", blur_graph, "-map", "[vout]", *enc,
++                        "-frames:v", str(frames), str(out)],
++                       label=f"segment {idx} (blur fill, still)")
++        elif settings.ken_burns:
+             z = random.choice(["in", "out", "pan"])
+             zoom = {"in": f"min(1+0.16*on/{frames},1.16)", "out": f"1.16-0.16*on/{frames}", "pan": "1.12"}[z]
+             x = "(iw-iw/zoom)*on/" + str(frames) if z == "pan" else "iw/2-(iw/zoom/2)"
