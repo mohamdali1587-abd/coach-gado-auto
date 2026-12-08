@@ -279,29 +279,19 @@ def build_ratio(script: dict, ratio: str, args) -> dict:
             overlay = None
         # a new shot every ~1.5s: the same vetted clip, read from a different part
         # of itself, so the scene changes on screen without new footage
-        shots = max(1, int(round(seconds / SHOT_SECONDS)))
-        shot_len = seconds / shots
-        source_seconds = common.media_duration(source)
-        for shot in range(shots):
-            if shots == 1:
-                offset = 0.0
-            else:
-                span = max(0.0, source_seconds - shot_len)
-                offset = span * shot / (shots - 1)
-            piece = source
-            if offset > 0.05:
-                piece = work / f"cut_{index:02d}_{shot}.mp4"
-                common.run([
-                    "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-                    "-ss", f"{offset:.2f}", "-i", str(source), "-t", f"{shot_len:.2f}",
-                    "-an", "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
-                    str(piece),
-                ])
+        # one shot per clip: the spare clip of the same line carries the second
+        # shot, so no footage is ever shown twice in the video
+        pieces = [source]
+        spare = source.with_name(f"{source.stem}_b{source.suffix}")
+        if spare.exists() and spare.stat().st_size > 20_000 and seconds >= 3.0:
+            pieces.append(spare)
+        shot_len = seconds / len(pieces)
+        for shot, piece in enumerate(pieces):
             target = work / f"norm_{index:02d}_{shot}.mp4"
             normalize_clip(piece, target, width, height, shot_len, args.fps, args.fill,
                            args.fill_cover, overlay=overlay if shot == 0 else None)
             clips_paths.append(target)
-        common.log(f"scene {index}: {seconds:.2f}s in {shots} shot(s) from {source.name}"
+        common.log(f"scene {index}: {seconds:.2f}s in {len(pieces)} shot(s) from {source.name}"
                    + (" with headline overlay" if overlay else ""))
 
     with quiet():

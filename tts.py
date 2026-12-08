@@ -67,6 +67,53 @@ def realign_to_text(text: str, words: list[dict]) -> list[dict]:
     return [{"start": w["start"], "dur": w["dur"], "text": t} for t, w in zip(tokens, words)]
 
 
+
+def trim_gaps(mp3_path, words: list[dict], max_gap: float = 0.15) -> list[dict]:
+    """Squeeze every pause longer than max_gap and move the word timings with it.
+
+    A pause between two lines is dead air on a Short, so the spoken spans are
+    joined with a fixed short gap and every word keeps its place in the new file.
+    """
+    spans: list[list[float]] = []
+    for word in words:
+        start = float(word["start"])
+        end = start + float(word.get("dur", 0.2))
+        if spans and start - spans[-1][1] <= max_gap:
+            spans[-1][1] = max(spans[-1][1], end)
+        else:
+            spans.append([start, end])
+    if len(spans) < 2:
+        return words
+    parts, labels = [], []
+    for i, (start, end) in enumerate(spans):
+        parts.append(f"[0:a]atrim=start={start:.3f}:end={end:.3f},asetpts=PTS-STARTPTS[a{i}]")
+        labels.append(f"[a{i}]")
+        if i < len(spans) - 1:
+            parts.append(f"anullsrc=r=24000:cl=mono:d={max_gap:.3f},asetpts=PTS-STARTPTS[g{i}]")
+            labels.append(f"[g{i}]")
+    graph = ";".join(parts) + ";" + "".join(labels) + f"concat=n={len(labels)}:v=0:a=1[out]"
+    trimmed = mp3_path.with_name("voice_trimmed.mp3")
+    common.run([
+        "ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(mp3_path),
+        "-filter_complex", graph, "-map", "[out]", "-q:a", "2", str(trimmed),
+    ])
+    placed, clock = [], 0.0
+    for i, (start, end) in enumerate(spans):
+        placed.append((start, end, clock))
+        clock += (end - start) + (max_gap if i < len(spans) - 1 else 0.0)
+    moved = []
+    for word in words:
+        begin = float(word["start"])
+        for start, end, offset in placed:
+            if start - 1e-6 <= begin <= end + 1e-6:
+                moved.append({**word, "start": round(offset + (begin - start), 3)})
+                break
+        else:
+            moved.append(word)
+    trimmed.replace(mp3_path)
+    common.log(f"pauses squeezed to {max_gap:.2f}s: {clock:.2f}s of voice")
+    return moved
+
 def build_srt(words: list[dict], max_words: int = MAX_WORDS, max_chars: int = MAX_CHARS,
               max_seconds: float = MAX_CUE_SECONDS) -> str:
     """Group word timings into short readable subtitle cues."""
@@ -236,6 +283,7 @@ def main() -> None:
         words = offline_synthesize(text, common.VOICE_PATH)
     else:
         words = asyncio.run(_edge_synthesize(text, args.voice, args.rate, common.VOICE_PATH))
+    words = trim_gaps(common.VOICE_PATH, words)
 
     srt = build_srt(realign_to_text(text, words))
     common.SUBS_PATH.write_text(srt, encoding="utf-8")

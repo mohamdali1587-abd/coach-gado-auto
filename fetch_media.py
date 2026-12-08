@@ -608,6 +608,19 @@ def main() -> None:
                 "verified": True,
                 "shows": item.get("shows", ""),
             }
+            # a second clip vetted for the same line, so a scene can change shot
+            # without showing the same footage twice
+            for other in library_candidates(library, visual, used_ids):
+                spare_path = target.with_name(f"{target.stem}_b{target.suffix}")
+                try:
+                    download(other["url"], spare_path)
+                except Exception as exc:  # noqa: BLE001
+                    common.warn(f"scene {index}: spare clip failed ({exc})")
+                    continue
+                used_ids.add(other.get("id"))
+                entry["extra"] = spare_path.name
+                entry["extra_pixabay_id"] = other.get("id")
+                break
             break
 
         vision_checks = 0

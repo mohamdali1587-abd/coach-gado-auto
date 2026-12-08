@@ -351,13 +351,21 @@ def render_cta(out_path, text: str, width: int = 1080, height: int = 1920) -> Pa
 
     # the channel and the handle sit under the bar, so the end card is the whole
     # call to action rather than one line of text
+    plate = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    ImageDraw.Draw(plate).rounded_rectangle(
+        [(int(width * 0.14), top + box_h + 24), (int(width * 0.86), top + box_h + 198)],
+        radius=24, fill=(0, 0, 0, 205),
+    )
+    canvas = Image.alpha_composite(canvas, plate)
+    draw = ImageDraw.Draw(canvas)
+
     name_font = find_font(58)
     name = "COACH GADO"
     name_w = tracked_width(draw, name, name_font, 6)
     draw_tracked(draw, ((width - name_w) / 2, top + box_h + 46), name, name_font, (*WHITE, 255), 6)
     handle_font = find_font(44)
     handle_w = tracked_width(draw, HANDLE, handle_font, 4)
-    draw_tracked(draw, ((width - handle_w) / 2, top + box_h + 132), HANDLE, handle_font, (*RED, 255), 4)
+    draw_tracked(draw, ((width - handle_w) / 2, top + box_h + 132), HANDLE, handle_font, (*WHITE, 255), 4)
 
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
