@@ -209,15 +209,27 @@ def durations_from_srt(srt_path, word_counts: list[int], total_seconds: float):
         cues.append((_srt_seconds(start), _srt_seconds(end), len(body.split())))
     if not cues:
         return None
-    durations, index, start = [], 0, 0.0
+    # spread each cue's words evenly across its own span, so a scene can start on
+    # the exact word it speaks instead of at the end of a three-word caption
+    words: list[tuple[float, float]] = []
+    for cue_start, cue_end, count in cues:
+        if count <= 0:
+            continue
+        step = (cue_end - cue_start) / count
+        for n in range(count):
+            words.append((cue_start + n * step, cue_start + (n + 1) * step))
+    durations, cursor = [], 0
     for budget in word_counts:
-        need, end = budget, start
-        while index < len(cues) and need > 0:
-            end = max(end, cues[index][1])
-            need -= cues[index][2]
-            index += 1
+        if cursor >= len(words):
+            durations.append(0.6)
+            continue
+        start = words[cursor][0]
+        cursor = min(cursor + budget, len(words))
+        end = words[cursor - 1][1] if cursor else start
         durations.append(max(0.6, end - start))
-        start = end
+    total = sum(durations)
+    if total > 0:
+        durations = [d * (total_seconds / total) for d in durations]
     if durations:
         durations[-1] = max(0.6, total_seconds - sum(durations[:-1]))
     return durations
