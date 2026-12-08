@@ -609,8 +609,10 @@ def main() -> None:
                 "shows": item.get("shows", ""),
             }
             # a second clip vetted for the same line, so a scene can change shot
-            # without showing the same footage twice
-            for other in library_candidates(library, visual, used_ids):
+            # without showing the same footage twice. Never take the last clip a
+            # later scene still needs for its own line.
+            later = {footage_query(other_scene) for other_scene in scenes[index:]}
+            for other in ([] if visual in later else library_candidates(library, visual, used_ids)):
                 spare_path = target.with_name(f"{target.stem}_b{target.suffix}")
                 try:
                     download(other["url"], spare_path)
