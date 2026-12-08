@@ -32,7 +32,7 @@
     },
     {
       "narration": "After the last bite, lace your shoes and go outside.",
-      "visual": "walking street",
+      "visual": "people walking street",
       "overlay": {
         "number": "01"
       }
@@ -46,7 +46,7 @@
     },
     {
       "narration": "Same route every night. No planning, no decisions.",
-      "visual": "walking outdoors",
+      "visual": "quiet path park",
       "overlay": {
         "number": "03"
       }
@@ -57,7 +57,7 @@
     },
     {
       "narration": "Follow for one 30-second fix a day.",
-      "visual": "walking park",
+      "visual": "jumping rope",
       "overlay": {
         "cta": "Follow for one 30-second fix a day"
       }

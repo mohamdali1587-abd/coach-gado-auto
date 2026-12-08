@@ -386,7 +386,7 @@ def render_number(out_path, number: str, width: int = 1080, height: int = 1920) 
     pad_x, pad_y = 46, 26
     box_w, box_h = text_w + pad_x * 2, text_h + pad_y * 2
     left = (width - box_w) // 2
-    top = int(height * 0.50)
+    top = int(height * 0.30)
     draw.rounded_rectangle([(left, top), (left + box_w, top + box_h)], radius=22, fill=(*RED, 245))
     draw.text((left + pad_x - box[0], top + pad_y - box[1]), number, font=font, fill=(*WHITE, 255))
 
