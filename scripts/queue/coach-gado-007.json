@@ -54,8 +54,7 @@
       "narration": "Follow for one 30-second fix a day.",
       "visual": "fruit bowl",
       "overlay": {
-        "kicker": "",
-        "headline": "FOLLOW FOR ONE | 30-SECOND FIX A DAY"
+        "cta": "Follow for one 30-second fix a day"
       }
     }
   ]

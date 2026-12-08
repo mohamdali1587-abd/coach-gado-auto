@@ -450,6 +450,8 @@ def scene_overlay(scene: dict) -> dict | None:
     """
     for key in ("overlay", "brand"):
         block = scene.get(key)
+        if isinstance(block, dict) and str(block.get("cta") or "").strip():
+            return {"cta": " ".join(str(block.get("cta")).split())}
         if isinstance(block, dict) and str(block.get("headline") or "").strip():
             return {
                 "headline": " ".join(str(block.get("headline")).split()),
@@ -545,6 +547,14 @@ def main() -> None:
         visual = footage_query(scene)
 
         overlay = scene_overlay(scene)
+        if overlay and overlay.get("cta"):
+            for frame_w, frame_h in ((1080, 1920), (1920, 1080)):
+                brand_frames.render_cta(
+                    OVERLAY_DIR / f"frame_{index:02d}_{frame_w}x{frame_h}.png",
+                    overlay["cta"], frame_w, frame_h,
+                )
+            common.log(f"scene {index}: cta bar {overlay['cta']!r} sits at the end")
+            overlay = None
         if overlay:
             for frame_w, frame_h in ((1080, 1920), (1920, 1080)):
                 brand_frames.render_overlay(

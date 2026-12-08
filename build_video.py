@@ -145,8 +145,8 @@ def subtitle_style(width: int, height: int) -> str:
     """ASS style for the burned captions, sized relative to the canvas."""
     portrait = height > width
     # libass sizes text against a 288-unit reference, so these stay proportional
-    font_size = 11 if portrait else 12
-    margin_v = 132 if portrait else 26
+    font_size = 10 if portrait else 12
+    margin_v = 40 if portrait else 26
     return (
         f"FontName=DejaVu Sans,FontSize={font_size},Bold=1,"
         "PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,"
@@ -177,6 +177,50 @@ def burn_subtitles(source, srt, target, width: int, height: int, crf: int = 21) 
     common.run(cmd, cwd=str(source.parent))
 
 
+
+def _srt_seconds(stamp: str) -> float:
+    stamp = stamp.strip().replace(",", ".")
+    hours, minutes, seconds = stamp.split(":")
+    return int(hours) * 3600 + int(minutes) * 60 + float(seconds)
+
+
+def durations_from_srt(srt_path, word_counts: list[int], total_seconds: float):
+    """Cut each scene where its own words start in the voice track.
+
+    The word counts only decide how many words belong to each scene; the times
+    come from the subtitles, so a clip changes on the line it illustrates
+    instead of a moment before or after it.
+    """
+    try:
+        text = Path(srt_path).read_text(encoding="utf-8")
+    except OSError:
+        return None
+    cues = []
+    for block in text.split("\n\n"):
+        lines = [line for line in block.strip().splitlines() if line.strip()]
+        times = next((line for line in lines if "-->" in line), None)
+        if not times:
+            continue
+        body = " ".join(line for line in lines if "-->" not in line and not line.strip().isdigit())
+        body = re.sub(r"\{\\[^}]*\}", "", body)
+        start, _, end = times.partition(" --> ")
+        cues.append((_srt_seconds(start), _srt_seconds(end), len(body.split())))
+    if not cues:
+        return None
+    durations, index, start = [], 0, 0.0
+    for budget in word_counts:
+        need, end = budget, start
+        while index < len(cues) and need > 0:
+            end = max(end, cues[index][1])
+            need -= cues[index][2]
+            index += 1
+        durations.append(max(0.6, end - start))
+        start = end
+    if durations:
+        durations[-1] = max(0.6, total_seconds - sum(durations[:-1]))
+    return durations
+
+
 def build_ratio(script: dict, ratio: str, args) -> dict:
     from moviepy import AudioFileClip, VideoFileClip, concatenate_videoclips
 
@@ -185,7 +229,12 @@ def build_ratio(script: dict, ratio: str, args) -> dict:
         raise SystemExit("output/voice.mp3 is missing. Run tts.py first.")
     audio_seconds = common.media_duration(common.VOICE_PATH)
     scenes = script["scenes"]
-    durations = allocate([common.word_count(s["narration"]) for s in scenes], audio_seconds)
+    word_counts = [common.word_count(s["narration"]) for s in scenes]
+    durations = durations_from_srt(common.SUBS_PATH, word_counts, audio_seconds)
+    if durations is None:
+        durations = allocate(word_counts, audio_seconds)
+    else:
+        common.log("scene cuts taken from the voice track, not from word counts")
 
     work = common.OUTPUT_DIR / f"work_{ratio}"
     work.mkdir(parents=True, exist_ok=True)

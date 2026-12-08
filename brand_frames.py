@@ -276,31 +276,34 @@ def render_overlay(out_path, headline: str, kicker: str = "", width: int = 1080,
     # small white label above the scrim simply disappears
     kicker = kicker.strip().upper()
     kicker_h = 74 if kicker else 0
-    top = int(height * 0.20) if portrait else int(height * 0.14)
+    top = int(height * 0.09) if portrait else int(height * 0.10)
     top += kicker_h
     if top - kicker_h - pad_y < 24:
         top = 24 + kicker_h + pad_y
 
-    # a full-bleed band: a box that stops mid-frame leaves a hard vertical edge
-    # on a wide shot, so the scrim runs edge to edge and only its top and bottom
-    # edges are visible
+    # a dark pill behind the words, centred at the top: the hook reads as one
+    # block and the clip underneath stays visible on both sides
+    widest = int(max(draw.textlength(line, font=font) for line in lines))
+    pill_w = min(widest + 110, width - margin)
+    pill_x = (width - pill_w) // 2
     scrim = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-    ImageDraw.Draw(scrim).rectangle(
-        [(0, top - kicker_h - pad_y), (width, top + block_h + pad_y)],
-        fill=(0, 0, 0, 150),
+    ImageDraw.Draw(scrim).rounded_rectangle(
+        [(pill_x, top - kicker_h - pad_y), (pill_x + pill_w, top + block_h + pad_y)],
+        radius=40, fill=(0, 0, 0, 190),
     )
     canvas = Image.alpha_composite(canvas, scrim)
     draw = ImageDraw.Draw(canvas)
 
     y = top
     for line in lines:
-        draw.text((margin, y), line, font=font, fill=(*WHITE, 255))
+        line_w = draw.textlength(line, font=font)
+        draw.text(((width - line_w) / 2, y), line, font=font, fill=(*WHITE, 255))
         y += line_height
 
     if kicker:
         kick_font = find_font(34 if portrait else 38)
-        draw.rectangle([(margin, top - 34), (margin + 40, top - 28)], fill=(*RED, 255))
-        draw_tracked(draw, (margin, top - 90), kicker, kick_font, (*WHITE, 255), 5)
+        kick_w = tracked_width(draw, kicker, kick_font, 5)
+        draw_tracked(draw, ((width - kick_w) / 2, top - 84), kicker, kick_font, (*WHITE, 255), 5)
 
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -321,3 +324,32 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+def render_cta(out_path, text: str, width: int = 1080, height: int = 1920) -> Path:
+    """The end call to action: a red bar, centred, with the line in white caps."""
+    text = (text or "").strip().upper()
+    if not text:
+        raise SystemExit("brand cta needs a line")
+
+    canvas = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(canvas)
+    font, lines, line_height = fit_headline(draw, text, width - 240, max_lines=2)
+    block_h = line_height * len(lines)
+    widest = int(max(draw.textlength(line, font=font) for line in lines))
+    pad_x, pad_y = 58, 26
+    box_w = min(widest + pad_x * 2, width - 80)
+    box_h = block_h + pad_y * 2
+    left = (width - box_w) // 2
+    top = int(height * 0.55)
+    draw.rounded_rectangle([(left, top), (left + box_w, top + box_h)], radius=26,
+                           fill=(*RED, 240))
+    y = top + pad_y
+    for line in lines:
+        line_w = draw.textlength(line, font=font)
+        draw.text(((width - line_w) / 2, y), line, font=font, fill=(*WHITE, 255))
+        y += line_height
+
+    out_path = Path(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    canvas.save(out_path, "PNG")
+    return out_path
