@@ -518,7 +518,7 @@ def fits_canvas(item: dict, want_portrait: bool) -> bool:
 
 
 def library_candidates(library: list[dict], query: str, used_ids: set,
-                       limit: int = 3, min_score: float = 0.5,
+                       limit: int = 3, min_score: float = 0.67,
                        want_portrait: bool = True) -> list[dict]:
     """Vetted clips whose own labels overlap the scene's words, best first."""
     terms = set(keywords(query))
