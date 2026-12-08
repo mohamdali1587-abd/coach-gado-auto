@@ -363,3 +363,26 @@ def render_cta(out_path, text: str, width: int = 1080, height: int = 1920) -> Pa
     out_path.parent.mkdir(parents=True, exist_ok=True)
     canvas.save(out_path, "PNG")
     return out_path
+
+def render_number(out_path, number: str, width: int = 1080, height: int = 1920) -> Path:
+    """A red 01/02/03 badge, so a list reads as a list on screen."""
+    number = (number or "").strip()
+    if not number:
+        raise SystemExit("number overlay needs a number")
+
+    canvas = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(canvas)
+    font = find_font(84)
+    box = draw.textbbox((0, 0), number, font=font)
+    text_w, text_h = box[2] - box[0], box[3] - box[1]
+    pad_x, pad_y = 46, 26
+    box_w, box_h = text_w + pad_x * 2, text_h + pad_y * 2
+    left = (width - box_w) // 2
+    top = int(height * 0.50)
+    draw.rounded_rectangle([(left, top), (left + box_w, top + box_h)], radius=22, fill=(*RED, 245))
+    draw.text((left + pad_x - box[0], top + pad_y - box[1]), number, font=font, fill=(*WHITE, 255))
+
+    out_path = Path(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    canvas.save(out_path, "PNG")
+    return out_path
