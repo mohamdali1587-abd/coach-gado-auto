@@ -57,6 +57,17 @@
       "youtube_id": "d4Xf6ePsl2g",
       "url": "https://youtu.be/d4Xf6ePsl2g",
       "privacy": "public"
+    },
+    {
+      "date": "2026-12-08T06:02:17+00:00",
+      "script_id": "coach-gado-006",
+      "slug": "three-short-workouts-beat-one-heroic-one",
+      "title": "Three short workouts beat one heroic one",
+      "topic": "Three short workouts beat one heroic one",
+      "template": "habit",
+      "youtube_id": "oKJ0t_QcKh0",
+      "url": "https://youtu.be/oKJ0t_QcKh0",
+      "privacy": "public"
     }
   ],
   "topics": [
@@ -64,13 +75,15 @@
     "Hungry again by 10 AM? Look at your breakfast",
     "The 10-minute walk that does more than you think",
     "Short sleep makes you hungrier the next day",
-    "The easiest calories to cut are in your glass"
+    "The easiest calories to cut are in your glass",
+    "Three short workouts beat one heroic one"
   ],
   "templates": [
     "protein",
     "routine",
     "plateau",
     "mistakes",
-    "beginner"
+    "beginner",
+    "habit"
   ]
 }
