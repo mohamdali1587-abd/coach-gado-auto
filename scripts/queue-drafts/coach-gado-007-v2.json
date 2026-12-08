@@ -1,0 +1,58 @@
+{
+  "id": "coach-gado-007",
+  "title": "You didn't plan that snack. Your kitchen did.",
+  "description": "You didn't plan that snack, your kitchen did. Fruit bowl on the counter, snacks in a closed cupboard, one ready protein at eye level in the fridge. That's not discipline, it's design: set it once and it keeps working. Calm, no hype, no promises.",
+  "tags": [
+    "fat loss",
+    "kitchen",
+    "nutrition",
+    "home workout",
+    "fat loss tips",
+    "environment",
+    "habits",
+    "calm fitness"
+  ],
+  "hashtags": [
+    "#fatloss",
+    "#nutrition",
+    "#fitness"
+  ],
+  "scenes": [
+    {
+      "narration": "You didn't plan that snack. Your kitchen did.",
+      "visual": "fruit bowl",
+      "overlay": {
+        "kicker": "",
+        "headline": "YOUR KITCHEN | DECIDES"
+      }
+    },
+    {
+      "narration": "Change one shelf and the choice changes with it.",
+      "visual": "kitchen cooking"
+    },
+    {
+      "narration": "Fruit bowl on the counter, where you walk past it.",
+      "visual": "healthy food"
+    },
+    {
+      "narration": "Snacks in a closed cupboard, not on the counter.",
+      "visual": "meal prep"
+    },
+    {
+      "narration": "One ready protein in the fridge, at eye level.",
+      "visual": "yogurt fruit"
+    },
+    {
+      "narration": "That's not discipline. That's design.",
+      "visual": "kitchen cooking",
+      "overlay": {
+        "kicker": "Design",
+        "headline": "DESIGN | NOT DISCIPLINE"
+      }
+    },
+    {
+      "narration": "Follow for one 30-second fix a day.",
+      "visual": "fruit bowl"
+    }
+  ]
+}
