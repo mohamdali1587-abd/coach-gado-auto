@@ -143,7 +143,12 @@ def main() -> None:
 
     # Step 4 is the purffle-shorts render layer: word-by-word captions, blurred fill,
     # no watermark. It renders 9:16 only, so this pipeline no longer makes a 16:9 file.
-    step("4/6 video", [python, "purffle_render.py"])
+    step("4/6 video", [python, "prepare_local_media.py"])
+    # purffle renders the video, but from the clips fetch_media.py already vetted
+    # (named copies in media/named), so its own Pixabay search cannot pick a
+    # clip that does not match the line.
+    step("4/6 video", [python, "purffle_render.py", "--visuals", "local",
+                       "--media-dir", "media/named"])
     if args.ratio in ("both", "16x9"):
         common.log("purffle_render.py renders 9:16 only: no 16:9 file in this pipeline")
     step("5/6 thumbnail", [python, "thumbnail.py"])
