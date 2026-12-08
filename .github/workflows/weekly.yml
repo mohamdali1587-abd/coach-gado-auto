@@ -42,6 +42,10 @@ on:
         description: "Optional topic hint"
         type: string
         default: ""
+      script_path:
+        description: "Optional: render this script file instead of the next queue script"
+        type: string
+        default: ""
       upload:
         description: "Upload to YouTube (false builds only)"
         type: boolean
@@ -115,7 +119,7 @@ jobs:
           YOUTUBE_TOKEN_B64: ${{ secrets.YOUTUBE_TOKEN_B64 }}
           SCRIPT_LANGUAGE: ${{ github.event.inputs.language || vars.SCRIPT_LANGUAGE || 'en' }}
           SCRIPT_SOURCE: ${{ github.event.inputs.script_source || 'file' }}
-          SCRIPT_FILE: ${{ vars.SCRIPT_FILE || 'queue' }}
+          SCRIPT_FILE: ${{ github.event.inputs.script_path || vars.SCRIPT_FILE || 'queue' }}
           SCENES: ${{ github.event.inputs.scenes }}
           TTS_VOICE: ${{ vars.TTS_VOICE }}
           FILL_MODE: ${{ vars.FILL_MODE || 'blur' }}

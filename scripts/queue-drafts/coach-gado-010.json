@@ -1,0 +1,58 @@
+{
+  "id": "coach-gado-010",
+  "title": "Protein first. Bread last. Same plate.",
+  "description": "Your plate has three things on it, and the order you eat them in costs nothing. Protein first, then the vegetables, bread and rice last. Same plate, new order, nothing removed. Calm, no hype, no promises.",
+  "tags": [
+    "fat loss",
+    "protein",
+    "plate order",
+    "blood sugar",
+    "nutrition",
+    "habits",
+    "fat loss tips",
+    "calm fitness"
+  ],
+  "hashtags": [
+    "#fatloss",
+    "#nutrition",
+    "#protein"
+  ],
+  "scenes": [
+    {
+      "narration": "Your plate has three things on it. Order them.",
+      "visual": "eating table family",
+      "overlay": {
+        "kicker": "",
+        "headline": "ORDER | THE PLATE"
+      }
+    },
+    {
+      "narration": "Start with protein. The rest of the meal follows.",
+      "visual": "protein food"
+    },
+    {
+      "narration": "Eggs, chicken, yogurt, lentils. Any of those first.",
+      "visual": "eggs breakfast"
+    },
+    {
+      "narration": "Then the vegetables. Cucumber, salad, whatever's in the fridge.",
+      "visual": "meal prep"
+    },
+    {
+      "narration": "Bread and rice last. Slow down on those two.",
+      "visual": "eating fast food"
+    },
+    {
+      "narration": "Same plate. New order. Nothing removed.",
+      "visual": "healthy food",
+      "overlay": {
+        "kicker": "Design",
+        "headline": "PROTEIN | FIRST"
+      }
+    },
+    {
+      "narration": "Follow for one 30-second fix a day.",
+      "visual": "eating table family"
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "id": "coach-gado-011",
+  "title": "Short sleep makes hunger louder",
+  "description": "Five hours of sleep and the kitchen is louder all day. Short sleep raises the hunger signal, so the fix starts the night before: phone charging outside the bedroom, last coffee before two, same wake time tomorrow. Calm, no hype, no promises.",
+  "tags": [
+    "fat loss",
+    "sleep",
+    "hunger",
+    "habits",
+    "routine",
+    "fat loss tips",
+    "evening routine",
+    "calm fitness"
+  ],
+  "hashtags": [
+    "#fatloss",
+    "#sleep",
+    "#fitness"
+  ],
+  "scenes": [
+    {
+      "narration": "You slept five hours. Hunger is louder today.",
+      "visual": "sleeping bed",
+      "overlay": {
+        "kicker": "",
+        "headline": "SHORT SLEEP | LOUDER HUNGER"
+      }
+    },
+    {
+      "narration": "Short sleep raises the hunger signal in your blood.",
+      "visual": "eating fast food"
+    },
+    {
+      "narration": "Phone charges outside the bedroom tonight. Alarm clock instead.",
+      "visual": "alarm clock"
+    },
+    {
+      "narration": "Last coffee before two in the afternoon.",
+      "visual": "waking up morning"
+    },
+    {
+      "narration": "Same wake time tomorrow, even after a late night.",
+      "visual": "sleeping bed"
+    },
+    {
+      "narration": "Fix the bedtime before you fix the fridge.",
+      "visual": "kitchen cooking",
+      "overlay": {
+        "kicker": "Design",
+        "headline": "SLEEP | BEFORE SNACKS"
+      }
+    },
+    {
+      "narration": "Follow for one 30-second fix a day.",
+      "visual": "eating table family"
+    }
+  ]
+}
