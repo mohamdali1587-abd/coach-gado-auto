@@ -83,12 +83,6 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Install the purffle-shorts render layer
-        run: |
-          pip install "git+https://github.com/Chamanrajragu/purffle-shorts@v3.1.0"
-          SITE=$(python -c "import purffle_shorts, pathlib; print(pathlib.Path(purffle_shorts.__file__).resolve().parent.parent)")
-          patch -p1 -d "$SITE" < patches/purffle-blur-fill.patch
-
       - name: Check that the secrets exist
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

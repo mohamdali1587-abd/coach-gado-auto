@@ -34,7 +34,7 @@ LANGUAGE_VOICES = {
 DEFAULT_VOICE = LANGUAGE_VOICES["en"]
 DEFAULT_RATE = "+8%"
 MAX_CHARS = 26
-MAX_WORDS = 5
+MAX_WORDS = 3
 MAX_CUE_SECONDS = 3.6
 
 
@@ -118,9 +118,33 @@ def build_srt(words: list[dict], max_words: int = MAX_WORDS, max_chars: int = MA
             end = min(end, max(cues[index][0]["start"] - 0.02, start + 0.3))
         lines.append(str(index))
         lines.append(f"{stamp(start)} --> {stamp(end)}")
-        lines.append(" ".join(w["text"] for w in cue))
+        lines.append(colour_keyword(cue))
         lines.append("")
     return "\n".join(lines).strip() + "\n"
+
+
+# One word per caption carries the eye: the longest word that is not a filler.
+# libass reads ASS colour tags inside an SRT line, so the captions keep the plain
+# .srt format the rest of the pipeline uses.
+KEYWORD_SKIP = {
+    "the", "and", "that", "this", "with", "your", "you", "for", "not", "but", "just",
+    "then", "than", "from", "have", "has", "was", "were", "are", "its", "one", "two",
+    "can", "will", "what", "when", "where", "how", "why", "all", "into", "over",
+    "more", "most", "some", "any", "our", "out", "off", "does", "did", "there",
+}
+
+
+def colour_keyword(cue: list[dict]) -> str:
+    words = [w["text"] for w in cue]
+    clean = [re.sub(r"[^A-Za-z']", "", w).lower() for w in words]
+    candidates = [(len(c), i) for i, c in enumerate(clean) if len(c) >= 4 and c not in KEYWORD_SKIP]
+    if not candidates:
+        return " ".join(words)
+    pick = max(candidates)[1]
+    out = []
+    for i, word in enumerate(words):
+        out.append(f"{{\\c&H00FFFF&}}{word}{{\\c&HFFFFFF&}}" if i == pick else word)
+    return " ".join(out)
 
 
 async def _edge_synthesize(text: str, voice: str, rate: str, mp3_path, attempts: int = 3) -> list[dict]:

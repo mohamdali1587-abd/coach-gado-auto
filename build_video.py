@@ -145,12 +145,12 @@ def subtitle_style(width: int, height: int) -> str:
     """ASS style for the burned captions, sized relative to the canvas."""
     portrait = height > width
     # libass sizes text against a 288-unit reference, so these stay proportional
-    font_size = 9 if portrait else 12
-    margin_v = 96 if portrait else 22
+    font_size = 11 if portrait else 12
+    margin_v = 132 if portrait else 26
     return (
         f"FontName=DejaVu Sans,FontSize={font_size},Bold=1,"
         "PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,"
-        f"BorderStyle=1,Outline=3,Shadow=0,Alignment=2,MarginV={margin_v},MarginL=60,MarginR=60"
+        f"BorderStyle=1,Outline=4,Shadow=1,Alignment=2,MarginV={margin_v},MarginL=60,MarginR=60"
     )
 
 
