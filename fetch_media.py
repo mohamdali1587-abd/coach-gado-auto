@@ -138,7 +138,28 @@ BLOCKED_WORDS = {
 }
 
 
-def build_queries(visual: str, limit: int = 4) -> list[str]:
+STOP_WORDS = {
+    "the", "and", "that", "this", "with", "your", "you", "for", "not", "but", "just",
+    "they", "them", "then", "than", "from", "have", "has", "was", "were", "are", "its",
+    "one", "two", "can", "will", "what", "when", "where", "how", "why", "all", "into",
+    "over", "more", "most", "some", "any", "our", "out", "off", "does", "did", "there",
+    "after", "before", "every", "same", "only", "also", "make", "makes", "made", "get",
+}
+
+
+def narration_queries(narration: str, limit: int = 3) -> list[str]:
+    """Search words taken from the line itself, so the footage can describe it."""
+    words = [w for w in re.findall(r"[a-z]+", (narration or "").lower())
+             if w not in STOP_WORDS and len(w) > 2]
+    pairs = [f"{words[i]} {words[i + 1]}" for i in range(len(words) - 1)]
+    ordered: list[str] = []
+    for query in pairs + words:
+        if query not in ordered:
+            ordered.append(query)
+    return ordered[:limit]
+
+
+def build_queries(visual: str, narration: str = "", limit: int = 4) -> list[str]:
     """Short, specific queries first, then a broad fallback.
 
     Stock libraries match tags, not sentences: "tired person sitting on an
@@ -156,7 +177,7 @@ def build_queries(visual: str, limit: int = 4) -> list[str]:
     else:
         candidates.append(FALLBACK_QUERY)
     ordered: list[str] = []
-    for query in candidates:
+    for query in narration_queries(narration) + candidates:
         # a mapped word can repeat ("measuring" + "measuring tape")
         query = " ".join(dict.fromkeys(query.split())).strip()
         if query and query not in ordered:
@@ -542,6 +563,7 @@ def main() -> None:
     library = load_library()
     total_words = sum(common.word_count(s.get("narration", "")) for s in scenes) or 1
 
+    seen_headlines: set = set()
     for index, scene in enumerate(scenes, start=1):
         share = common.word_count(scene.get("narration", "")) / total_words
         seconds = max(3.0, round(share * 62, 1))
@@ -549,6 +571,13 @@ def main() -> None:
         visual = footage_query(scene)
 
         overlay = scene_overlay(scene)
+        if overlay and overlay.get("headline"):
+            key = " ".join(str(overlay["headline"]).lower().replace("|", " ").split())
+            if key in seen_headlines:
+                common.log(f"scene {index}: headline {overlay['headline']!r} already on screen, skipped")
+                overlay = None
+            else:
+                seen_headlines.add(key)
         if overlay and overlay.get("number"):
             for frame_w, frame_h in ((1080, 1920), (1920, 1080)):
                 brand_frames.render_number(
@@ -627,7 +656,7 @@ def main() -> None:
 
         vision_checks = 0
         vision_down = False
-        queries = build_queries(visual)
+        queries = build_queries(visual, str(scene.get("narration") or ""))
         for fallback_query in GENERIC_QUERIES:
             if fallback_query not in queries:
                 queries.append(fallback_query)
