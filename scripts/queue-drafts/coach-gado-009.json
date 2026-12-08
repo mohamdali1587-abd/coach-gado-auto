@@ -20,7 +20,7 @@
   "scenes": [
     {
       "narration": "Dinner is over and you're on the couch.",
-      "visual": "relaxing on couch",
+      "visual": "eating table family",
       "overlay": {
         "kicker": "",
         "headline": "TEN MINUTES | AFTER DINNER"
@@ -46,7 +46,7 @@
     },
     {
       "narration": "Same route every night. No planning, no decisions.",
-      "visual": "night street",
+      "visual": "walking outdoors",
       "overlay": {
         "number": "03"
       }

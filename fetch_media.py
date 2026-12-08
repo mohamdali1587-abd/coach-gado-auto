@@ -504,10 +504,10 @@ def load_library() -> list[dict]:
 
 
 def fits_canvas(item: dict, want_portrait: bool) -> bool:
-    """A clip has to be the right shape for the canvas, or the crop upscales it.
+    """Same-shape clips are preferred for the canvas.
 
-    A 1920x1080 clip cropped to a 1080x1920 canvas keeps 607x1080 pixels and is
-    stretched 1.78x, which reads as a blurry shot. Only same-shape clips are used.
+    A 1920x1080 clip cut to 9:16 loses most of its width, and the blur-fill box
+    still reads sharp, so a landscape clip is allowed but ranked after a portrait one.
     """
     width, height = int(item.get("width") or 0), int(item.get("height") or 0)
     if width <= 0 or height <= 0:
@@ -528,7 +528,7 @@ def library_candidates(library: list[dict], query: str, used_ids: set,
     for item in library:
         if item.get("id") in used_ids:
             continue
-        if not fits_canvas(item, want_portrait):
+        if int(item.get("width") or 0) <= 0 or int(item.get("height") or 0) <= 0:
             continue
         labels: set[str] = set()
         for field in ("query", "shows", "tags"):
@@ -538,10 +538,12 @@ def library_candidates(library: list[dict], query: str, used_ids: set,
             elif value:
                 labels |= set(keywords(str(value)))
         score = len(terms & labels) / len(terms)
-        if score >= min_score:
-            scored.append((score, item))
-    scored.sort(key=lambda pair: -pair[0])
-    return [item for _, item in scored[:limit]]
+        if score < min_score:
+            continue
+        shape = 0 if fits_canvas(item, want_portrait) else 1
+        scored.append((shape, -score, item))
+    scored.sort(key=lambda row: (row[0], row[1]))
+    return [item for _, _, item in scored[:limit]]
 
 
 def main() -> None:

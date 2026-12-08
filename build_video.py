@@ -369,7 +369,7 @@ def main() -> None:
     parser.add_argument("--fill", default=common.get_env("FILL_MODE", "blur"),
                         choices=["blur", "crop"],
                         help="blur keeps the whole frame and fills the edges; crop cuts to the canvas")
-    parser.add_argument("--fill-cover", type=float, default=float(common.get_env("FILL_COVER", "0.5")),
+    parser.add_argument("--fill-cover", type=float, default=float(common.get_env("FILL_COVER", "0.8")),
                         help="how much of the frame height the sharp clip covers in blur mode (0-1)")
     parser.add_argument("--share-max-mb", type=float, default=float(common.get_env("SHARE_MAX_MB", "15")),
                         help="also write a compressed copy when the video is bigger than this")
