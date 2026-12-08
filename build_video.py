@@ -149,20 +149,24 @@ def normalize_clip(source, target, width: int, height: int, seconds: float,
 
 def subtitle_style(width: int, height: int) -> str:
     """ASS style for the burned captions, sized relative to the canvas."""
+    # the style numbers are read in the subtitle script's own pixel space, so the
+    # filter is told the canvas size (original_size) and the values are pixels.
+    # MarginV is the gap under the caption block: 0.36 of the height puts the text
+    # at 0.64 of the frame, where the brief asks for it.
     portrait = height > width
-    # libass sizes text against a 288-unit reference, so these stay proportional
-    font_size = 9 if portrait else 12
-    margin_v = 131 if portrait else 26
+    font_size = 60 if portrait else 46
+    margin_v = int(height * 0.36)
+    outline = 14 if portrait else 11
     return (
         f"FontName=DejaVu Sans,FontSize={font_size},Bold=1,"
         "PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BackColour=&H99000000,"
-        f"BorderStyle=3,Outline=9,Shadow=0,Alignment=2,MarginV={margin_v},MarginL=60,MarginR=60"
+        f"BorderStyle=3,Outline={outline},Shadow=0,Alignment=2,MarginV={margin_v},MarginL=60,MarginR=60"
     )
 
 
 def burn_subtitles(source, srt, target, width: int, height: int, crf: int = 21) -> None:
     style = subtitle_style(width, height)
-    subtitle_filter = f"subtitles={srt.name}:force_style='{style}'"
+    subtitle_filter = f"subtitles={srt.name}:original_size={width}x{height}:force_style='{style}'"
     watermark = common.ASSETS_DIR / "watermark.png"
     if watermark.exists():
         graph = f"[0:v]{subtitle_filter}[base];[base][1:v]overlay=W-w-40:H-h-40[out]"
