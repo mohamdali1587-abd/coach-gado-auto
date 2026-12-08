@@ -27,6 +27,7 @@ import common
 
 CANVAS = {"16x9": (1920, 1080), "9x16": (1080, 1920)}
 OUTPUTS = {"16x9": common.VIDEO_16X9, "9x16": common.VIDEO_9X16}
+SHOT_SECONDS = float(common.get_env("MAX_SHOT_SECONDS", "1.5"))
 FPS = 30
 MIN_SCENE_SECONDS = 1.8
 
@@ -127,7 +128,10 @@ def normalize_clip(source, target, width: int, height: int, seconds: float,
             f"[back][front]overlay=(W-w)/2:(H-h)/2,setsar=1,fps={fps}[base]"
         )
     if overlay:
-        graph += ";[base][1:v]overlay=0:0[out]"
+        # the hook arrives at 0.2s and slides the last 40px, so the first second
+        # is not one frozen frame
+        graph += (";[base][1:v]overlay=x=0:y='if(lt(t,0.2),-60,if(lt(t,0.45),-60+60*(t-0.2)/0.25,0))'"
+                  ":enable='gte(t,0.2)'[out]")
     else:
         graph = graph.replace("[base]", "[out]")
     common.run(
@@ -147,12 +151,12 @@ def subtitle_style(width: int, height: int) -> str:
     """ASS style for the burned captions, sized relative to the canvas."""
     portrait = height > width
     # libass sizes text against a 288-unit reference, so these stay proportional
-    font_size = 10 if portrait else 12
-    margin_v = 40 if portrait else 26
+    font_size = 9 if portrait else 12
+    margin_v = 131 if portrait else 26
     return (
         f"FontName=DejaVu Sans,FontSize={font_size},Bold=1,"
-        "PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,"
-        f"BorderStyle=1,Outline=4,Shadow=1,Alignment=2,MarginV={margin_v},MarginL=60,MarginR=60"
+        "PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BackColour=&H99000000,"
+        f"BorderStyle=3,Outline=9,Shadow=0,Alignment=2,MarginV={margin_v},MarginL=60,MarginR=60"
     )
 
 
@@ -270,13 +274,35 @@ def build_ratio(script: dict, ratio: str, args) -> dict:
                     "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", str(source),
                 ]
             )
-        target = work / f"norm_{index:02d}.mp4"
         overlay = common.OVERLAY_DIR / f"frame_{index:02d}_{width}x{height}.png"
-        normalize_clip(source, target, width, height, seconds, args.fps, args.fill, args.fill_cover,
-                       overlay=overlay if overlay.exists() else None)
-        clips_paths.append(target)
-        common.log(f"scene {index}: {seconds:.2f}s from {source.name}"
-                   + (" with headline overlay" if overlay.exists() else ""))
+        if not overlay.exists():
+            overlay = None
+        # a new shot every ~1.5s: the same vetted clip, read from a different part
+        # of itself, so the scene changes on screen without new footage
+        shots = max(1, int(round(seconds / SHOT_SECONDS)))
+        shot_len = seconds / shots
+        source_seconds = common.media_duration(source)
+        for shot in range(shots):
+            if shots == 1:
+                offset = 0.0
+            else:
+                span = max(0.0, source_seconds - shot_len)
+                offset = span * shot / (shots - 1)
+            piece = source
+            if offset > 0.05:
+                piece = work / f"cut_{index:02d}_{shot}.mp4"
+                common.run([
+                    "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                    "-ss", f"{offset:.2f}", "-i", str(source), "-t", f"{shot_len:.2f}",
+                    "-an", "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
+                    str(piece),
+                ])
+            target = work / f"norm_{index:02d}_{shot}.mp4"
+            normalize_clip(piece, target, width, height, shot_len, args.fps, args.fill,
+                           args.fill_cover, overlay=overlay if shot == 0 else None)
+            clips_paths.append(target)
+        common.log(f"scene {index}: {seconds:.2f}s in {shots} shot(s) from {source.name}"
+                   + (" with headline overlay" if overlay else ""))
 
     with quiet():
         movie_clips = [VideoFileClip(str(path)) for path in clips_paths]

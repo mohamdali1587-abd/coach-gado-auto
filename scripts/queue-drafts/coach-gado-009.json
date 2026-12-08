@@ -52,7 +52,10 @@
     },
     {
       "narration": "Follow for one 30-second fix a day.",
-      "visual": "eating table family"
+      "visual": "eating table family",
+      "overlay": {
+        "cta": "Follow for one 30-second fix a day"
+      }
     }
   ]
 }
