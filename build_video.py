@@ -260,6 +260,7 @@ def build_ratio(script: dict, ratio: str, args) -> dict:
     local_srt = work / common.SUBS_PATH.name
     shutil.copyfile(common.SUBS_PATH, local_srt)
     clips_paths = []
+    pill_drawn = False
     for index, (scene, seconds) in enumerate(zip(scenes, durations), start=1):
         source = common.MEDIA_DIR / f"scene_{index:02d}.mp4"
         if not source.exists():
@@ -275,7 +276,8 @@ def build_ratio(script: dict, ratio: str, args) -> dict:
                 ]
             )
         overlay = common.OVERLAY_DIR / f"frame_{index:02d}_{width}x{height}.png"
-        if not overlay.exists():
+        if not overlay.exists() or pill_drawn:
+            # one headline pill per video: a second one reads as the same hook twice
             overlay = None
         # a new shot every ~1.5s: the same vetted clip, read from a different part
         # of itself, so the scene changes on screen without new footage
@@ -290,6 +292,8 @@ def build_ratio(script: dict, ratio: str, args) -> dict:
             target = work / f"norm_{index:02d}_{shot}.mp4"
             normalize_clip(piece, target, width, height, shot_len, args.fps, args.fill,
                            args.fill_cover, overlay=overlay if shot == 0 else None)
+            if overlay and shot == 0:
+                pill_drawn = True
             clips_paths.append(target)
         common.log(f"scene {index}: {seconds:.2f}s in {len(pieces)} shot(s) from {source.name}"
                    + (" with headline overlay" if overlay else ""))

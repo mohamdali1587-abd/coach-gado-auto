@@ -20,7 +20,7 @@
   "scenes": [
     {
       "narration": "Dinner is over and you're on the couch.",
-      "visual": "eating table family",
+      "visual": "relaxing on couch",
       "overlay": {
         "kicker": "",
         "headline": "TEN MINUTES | AFTER DINNER"
@@ -46,22 +46,18 @@
     },
     {
       "narration": "Same route every night. No planning, no decisions.",
-      "visual": "walking outdoors",
+      "visual": "night street",
       "overlay": {
         "number": "03"
       }
     },
     {
       "narration": "Ten minutes after the meal. That's the whole fix.",
-      "visual": "walking dog",
-      "overlay": {
-        "kicker": "Design",
-        "headline": "TEN MINUTES | AFTER EATING"
-      }
+      "visual": "walking dog"
     },
     {
       "narration": "Follow for one 30-second fix a day.",
-      "visual": "eating table family",
+      "visual": "walking park",
       "overlay": {
         "cta": "Follow for one 30-second fix a day"
       }

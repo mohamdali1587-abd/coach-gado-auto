@@ -503,8 +503,23 @@ def load_library() -> list[dict]:
     return [c for c in (clips or []) if isinstance(c, dict) and c.get("url")]
 
 
+def fits_canvas(item: dict, want_portrait: bool) -> bool:
+    """A clip has to be the right shape for the canvas, or the crop upscales it.
+
+    A 1920x1080 clip cropped to a 1080x1920 canvas keeps 607x1080 pixels and is
+    stretched 1.78x, which reads as a blurry shot. Only same-shape clips are used.
+    """
+    width, height = int(item.get("width") or 0), int(item.get("height") or 0)
+    if width <= 0 or height <= 0:
+        return False
+    if want_portrait:
+        return height > width and height >= 1280
+    return width >= height and width >= 1280
+
+
 def library_candidates(library: list[dict], query: str, used_ids: set,
-                       limit: int = 3, min_score: float = 0.5) -> list[dict]:
+                       limit: int = 3, min_score: float = 0.5,
+                       want_portrait: bool = True) -> list[dict]:
     """Vetted clips whose own labels overlap the scene's words, best first."""
     terms = set(keywords(query))
     if not terms:
@@ -512,6 +527,8 @@ def library_candidates(library: list[dict], query: str, used_ids: set,
     scored = []
     for item in library:
         if item.get("id") in used_ids:
+            continue
+        if not fits_canvas(item, want_portrait):
             continue
         labels: set[str] = set()
         for field in ("query", "shows", "tags"):
@@ -619,7 +636,7 @@ def main() -> None:
 
         entry = None
         # 1) a clip that was vetted for the library needs no search and no frame check
-        for item in library_candidates(library, visual, used_ids):
+        for item in library_candidates(library, visual, used_ids, want_portrait=want_portrait):
             try:
                 download(item["url"], target)
             except Exception as exc:  # noqa: BLE001 - try the next one
@@ -641,7 +658,7 @@ def main() -> None:
             # without showing the same footage twice. Never take the last clip a
             # later scene still needs for its own line.
             later = {footage_query(other_scene) for other_scene in scenes[index:]}
-            for other in ([] if visual in later else library_candidates(library, visual, used_ids)):
+            for other in ([] if visual in later else library_candidates(library, visual, used_ids, want_portrait=want_portrait)):
                 spare_path = target.with_name(f"{target.stem}_b{target.suffix}")
                 try:
                     download(other["url"], spare_path)
