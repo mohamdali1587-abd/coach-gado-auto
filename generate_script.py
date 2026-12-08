@@ -260,6 +260,9 @@ def normalize_script(raw: dict) -> dict:
         overlay = item.get("overlay")
         if isinstance(overlay, dict):
             headline = " ".join(str(overlay.get("headline") or "").split())
+            cta = " ".join(str(overlay.get("cta") or "").split())
+            if cta and not headline:
+                scene["overlay"] = {"cta": cta}
             if headline:
                 scene["overlay"] = {
                     "headline": headline,
