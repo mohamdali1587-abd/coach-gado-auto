@@ -637,8 +637,32 @@ def main() -> None:
             continue
 
         entry = None
+        # 0) a scene can name the exact vetted clip it wants, so a shot that was
+        #    reviewed by eye is the one that renders instead of the best keyword guess
+        pinned = scene.get("clip") or scene.get("clip_id")
+        if pinned not in (None, ""):
+            item = next((c for c in library if str(c.get("id")) == str(pinned)), None)
+            if item is None:
+                raise SystemExit(
+                    f"scene {index}: clip {pinned} is not in the vetted library {LIBRARY_PATH.name}"
+                )
+            download(item["url"], target)
+            used_ids.add(item.get("id"))
+            entry = {
+                "scene": index,
+                "path": target.name,
+                "query": item.get("query") or visual,
+                "source": "pinned",
+                "pixabay_id": item.get("id"),
+                "page": item.get("page"),
+                "author": item.get("author"),
+                "verified": True,
+                "shows": item.get("shows", ""),
+            }
+            common.log(f"scene {index}: pinned clip {pinned} ({item.get('shows', '')})")
+
         # 1) a clip that was vetted for the library needs no search and no frame check
-        for item in library_candidates(library, visual, used_ids, want_portrait=want_portrait):
+        for item in ([] if entry else library_candidates(library, visual, used_ids, want_portrait=want_portrait)):
             try:
                 download(item["url"], target)
             except Exception as exc:  # noqa: BLE001 - try the next one

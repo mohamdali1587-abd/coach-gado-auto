@@ -35,7 +35,8 @@
       "visual": "people walking street",
       "overlay": {
         "number": "01"
-      }
+      },
+      "clip": 152798
     },
     {
       "narration": "Ten minutes around the block, or the building stairs.",
@@ -53,7 +54,8 @@
     },
     {
       "narration": "Ten minutes after the meal. That's the whole fix.",
-      "visual": "walking dog"
+      "visual": "walking dog",
+      "clip": 177081
     },
     {
       "narration": "Follow for one 30-second fix a day.",

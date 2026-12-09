@@ -147,26 +147,137 @@ def normalize_clip(source, target, width: int, height: int, seconds: float,
     )
 
 
-def subtitle_style(width: int, height: int) -> str:
-    """ASS style for the burned captions, sized relative to the canvas."""
-    # the style numbers are read in the subtitle script's own pixel space, so the
-    # filter is told the canvas size (original_size) and the values are pixels.
-    # MarginV is the gap under the caption block: 0.36 of the height puts the text
-    # at 0.64 of the frame, where the brief asks for it.
-    portrait = height > width
-    font_size = 60 if portrait else 46
-    margin_v = int(height * 0.36)
-    outline = 14 if portrait else 11
-    return (
-        f"FontName=DejaVu Sans,FontSize={font_size},Bold=1,"
-        "PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BackColour=&H99000000,"
-        f"BorderStyle=3,Outline={outline},Shadow=0,Alignment=2,MarginV={margin_v},MarginL=60,MarginR=60"
+CAPTION_FONT = 60          # pixels, in the subtitle script's own pixel space
+CAPTION_BOTTOM = 0.885     # bottom edge of the caption block, as a share of the height
+CAPTION_LINE_HEIGHT = 1.28  # line spacing, in multiples of the font size
+
+
+def caption_geometry(width: int, height: int, lines: int = 2) -> dict:
+    """Where the burned captions sit, in real pixels.
+
+    The numbers live in the subtitle script's own pixel space, so the script is
+    written with PlayResX/PlayResY set to the canvas and no force_style: what the
+    style says is what lands on screen. The block sits below the CTA bar, which
+    owns the middle of the frame in the last scene.
+    """
+    font = CAPTION_FONT if height > width else 46
+    margin_v = int(round(height * (1.0 - CAPTION_BOTTOM)))
+    bottom = height - margin_v
+    top = bottom - int(font * CAPTION_LINE_HEIGHT * lines)
+    return {"font": font, "margin_v": margin_v, "top": top, "bottom": bottom,
+            "outline": 14 if height > width else 11, "margin_x": 60}
+
+
+def _ass_time(stamp: str) -> str:
+    stamp = stamp.strip().replace(",", ".")
+    hours, minutes, seconds = stamp.split(":")
+    return f"{int(hours)}:{int(minutes):02d}:{float(seconds):05.2f}"
+
+
+def write_ass(srt_path, ass_path, width: int, height: int, geo: dict) -> int:
+    """Turn the voice-track SRT into an ASS script pinned to the canvas pixels."""
+    text = Path(srt_path).read_text(encoding="utf-8")
+    events = []
+    for block in text.split("\n\n"):
+        lines = [line for line in block.strip().splitlines() if line.strip()]
+        times = next((line for line in lines if "-->" in line), None)
+        if not times:
+            continue
+        body = [line for line in lines if "-->" not in line and not line.strip().isdigit()]
+        if not body:
+            continue
+        start, _, finish = times.partition("-->")
+        events.append((_ass_time(start), _ass_time(finish), "\\N".join(body)))
+    header = (
+        "[Script Info]\n"
+        "ScriptType: v4.00+\n"
+        f"PlayResX: {width}\n"
+        f"PlayResY: {height}\n"
+        "WrapStyle: 2\n"
+        "ScaledBorderAndShadow: yes\n"
+        "\n"
+        "[V4+ Styles]\n"
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, "
+        "BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, "
+        "BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
+        f"Style: Default,DejaVu Sans,{geo['font']},&H00FFFFFF,&H000000FF,&H00000000,"
+        f"&H99000000,-1,0,0,0,100,100,0,0,3,{geo['outline']},0,2,"
+        f"{geo['margin_x']},{geo['margin_x']},{geo['margin_v']},1\n"
+        "\n"
+        "[Events]\n"
+        "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
     )
+    rows = "".join(
+        f"Dialogue: 0,{start},{finish},Default,,0,0,0,,{body}\n" for start, finish, body in events
+    )
+    Path(ass_path).write_text(header + rows, encoding="utf-8")
+    return len(events)
+
+
+def overlay_extent(png_path) -> tuple[int, int] | None:
+    """The rows an overlay actually paints, so a caption band can be checked against it."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return None
+    try:
+        with Image.open(png_path) as image:
+            width, height = image.size
+            alpha = list(image.convert("RGBA").split()[-1].getdata())
+    except OSError:
+        return None
+    rows = [y for y in range(height) if max(alpha[y * width:(y + 1) * width]) > 10]
+    if not rows:
+        return None
+    return rows[0], rows[-1]
+
+
+def check_captions_clear(overlay_dir, width: int, height: int, geo: dict) -> None:
+    """Fail the build if any brand overlay sits on top of the caption band."""
+    for png in sorted(Path(overlay_dir).glob(f"frame_*_{width}x{height}.png")):
+        extent = overlay_extent(png)
+        if not extent:
+            continue
+        top, bottom = extent
+        if bottom > geo["top"] and top < geo["bottom"]:
+            raise SystemExit(
+                f"{png.name} covers the caption band (overlay rows {top}-{bottom}, "
+                f"captions {geo['top']}-{geo['bottom']}): move one of them before rendering"
+            )
+
+
+def check_no_repeat_clips(manifest_path) -> None:
+    """The same stock clip must never appear twice in one video."""
+    data = common.load_json(manifest_path, default=None) or {}
+    seen: dict = {}
+    for clip in data.get("clips") or []:
+        for key in ("pixabay_id", "extra_pixabay_id"):
+            clip_id = clip.get(key)
+            if clip_id in (None, ""):
+                continue
+            if clip_id in seen:
+                raise SystemExit(
+                    f"clip {clip_id} is used twice (scenes {seen[clip_id]} and {clip['scene']})"
+                )
+            seen[clip_id] = clip["scene"]
+
+
+def check_single_cta(script: dict) -> None:
+    """The end card appears once, or not at all."""
+    cta_scenes = [
+        index for index, scene in enumerate(script.get("scenes") or [], start=1)
+        if isinstance(scene.get("overlay"), dict) and scene["overlay"].get("cta")
+    ]
+    if len(cta_scenes) > 1:
+        raise SystemExit(f"the CTA bar is drawn in scenes {cta_scenes}; it may appear only once")
 
 
 def burn_subtitles(source, srt, target, width: int, height: int, crf: int = 21) -> None:
-    style = subtitle_style(width, height)
-    subtitle_filter = f"subtitles={srt.name}:original_size={width}x{height}:force_style='{style}'"
+    geo = caption_geometry(width, height)
+    ass_path = srt.with_suffix(".ass")
+    cues = write_ass(srt, ass_path, width, height, geo)
+    common.log(f"captions: {cues} cues in {ass_path.name}, rows {geo['top']}-{geo['bottom']}")
+    subtitle_filter = f"ass={ass_path.name}"
     watermark = common.ASSETS_DIR / "watermark.png"
     if watermark.exists():
         graph = f"[0:v]{subtitle_filter}[base];[base][1:v]overlay=W-w-40:H-h-40[out]"
@@ -185,7 +296,6 @@ def burn_subtitles(source, srt, target, width: int, height: int, crf: int = 21) 
             "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", str(target.name),
         ]
     common.run(cmd, cwd=str(source.parent))
-
 
 
 def _srt_seconds(stamp: str) -> float:
@@ -257,6 +367,13 @@ def build_ratio(script: dict, ratio: str, args) -> dict:
         durations = allocate(word_counts, audio_seconds)
     else:
         common.log("scene cuts taken from the voice track, not from word counts")
+
+    check_single_cta(script)
+    manifest_path = common.MEDIA_DIR / "manifest.json"
+    if manifest_path.exists():
+        check_no_repeat_clips(manifest_path)
+    geo = caption_geometry(width, height)
+    check_captions_clear(common.OVERLAY_DIR, width, height, geo)
 
     work = common.OUTPUT_DIR / f"work_{ratio}"
     work.mkdir(parents=True, exist_ok=True)

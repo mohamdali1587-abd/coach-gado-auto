@@ -1123,32 +1123,6 @@
       "relevance": 1.0
     },
     {
-      "id": 181704,
-      "page": "https://pixabay.com/videos/id-181704/",
-      "author": "Matthias_Groeneveld",
-      "query": "walking dog",
-      "shows": "People walking a dog by water",
-      "tags": [
-        "girls",
-        "beach",
-        "people",
-        "netherlands",
-        "friesland",
-        "harlingen",
-        "pet",
-        "walking",
-        "animal",
-        "dog",
-        "sand"
-      ],
-      "url": "https://cdn.pixabay.com/video/2023/09/21/181704-867371523_large.mp4",
-      "width": 1080,
-      "height": 1920,
-      "quality": "large",
-      "duration": 16,
-      "relevance": 1.0
-    },
-    {
       "id": 3171,
       "page": "https://pixabay.com/videos/id-3171/",
       "author": "Coverr-Free-Footage",
@@ -1282,31 +1256,6 @@
       "height": 1080,
       "quality": "large",
       "duration": 10,
-      "relevance": 1.0
-    },
-    {
-      "id": 21782,
-      "page": "https://pixabay.com/videos/id-21782/",
-      "author": "SAHN_VIT",
-      "query": "walking street",
-      "shows": "feet in sneakers walking outside",
-      "tags": [
-        "walking",
-        "busy",
-        "people",
-        "pace",
-        "step",
-        "bike",
-        "way",
-        "street",
-        "legs",
-        "live wallpaper"
-      ],
-      "url": "https://cdn.pixabay.com/video/2019/03/04/21782-321298091_large.mp4",
-      "width": 1920,
-      "height": 1080,
-      "quality": "large",
-      "duration": 44,
       "relevance": 1.0
     },
     {
