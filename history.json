@@ -68,6 +68,17 @@
       "youtube_id": "oKJ0t_QcKh0",
       "url": "https://youtu.be/oKJ0t_QcKh0",
       "privacy": "public"
+    },
+    {
+      "date": "2026-12-09T06:01:53+00:00",
+      "script_id": "coach-gado-007",
+      "slug": "you-didn-t-plan-that-snack-your-kitchen-did",
+      "title": "You didn't plan that snack. Your kitchen did.",
+      "topic": "You didn't plan that snack. Your kitchen did.",
+      "template": "myths",
+      "youtube_id": "PMlP8aul8IM",
+      "url": "https://youtu.be/PMlP8aul8IM",
+      "privacy": "public"
     }
   ],
   "topics": [
@@ -76,7 +87,8 @@
     "The 10-minute walk that does more than you think",
     "Short sleep makes you hungrier the next day",
     "The easiest calories to cut are in your glass",
-    "Three short workouts beat one heroic one"
+    "Three short workouts beat one heroic one",
+    "You didn't plan that snack. Your kitchen did."
   ],
   "templates": [
     "protein",
@@ -84,6 +96,7 @@
     "plateau",
     "mistakes",
     "beginner",
-    "habit"
+    "habit",
+    "myths"
   ]
 }
