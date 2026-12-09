@@ -1,0 +1,68 @@
+{
+  "id": "coach-gado-009",
+  "title": "The cheapest ten minutes of your day",
+  "description": "Dinner is over and you are on the couch. Ten minutes of walking after the meal puts working muscle between the food and the sofa: shoes on after the last bite, around the block or the building stairs, same route every night. Calm, no hype, no promises.",
+  "tags": [
+    "fat loss",
+    "walking",
+    "after dinner",
+    "blood sugar",
+    "fat loss tips",
+    "habits",
+    "routine",
+    "calm fitness"
+  ],
+  "hashtags": [
+    "#fatloss",
+    "#walking",
+    "#fitness"
+  ],
+  "scenes": [
+    {
+      "narration": "Dinner is over and you're on the couch.",
+      "visual": "eating table family",
+      "overlay": {
+        "kicker": "",
+        "headline": "TEN MINUTES | AFTER DINNER"
+      }
+    },
+    {
+      "narration": "Working muscle pulls sugar from your blood after eating.",
+      "visual": "push up"
+    },
+    {
+      "narration": "After the last bite, lace your shoes and go outside.",
+      "visual": "people walking street",
+      "overlay": {
+        "number": "01"
+      },
+      "clip": 157990
+    },
+    {
+      "narration": "Ten minutes around the block, or the building stairs.",
+      "visual": "walking stairs",
+      "overlay": {
+        "number": "02"
+      }
+    },
+    {
+      "narration": "Same route every night. No planning, no decisions.",
+      "visual": "quiet path park",
+      "overlay": {
+        "number": "03"
+      }
+    },
+    {
+      "narration": "Ten minutes after the meal. That's the whole fix.",
+      "visual": "walking dog",
+      "clip": 177081
+    },
+    {
+      "narration": "Follow for one 30-second fix a day.",
+      "visual": "jumping rope",
+      "overlay": {
+        "cta": "Follow for one 30-second fix a day"
+      }
+    }
+  ]
+}
