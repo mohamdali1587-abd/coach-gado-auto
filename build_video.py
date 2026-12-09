@@ -148,7 +148,10 @@ def normalize_clip(source, target, width: int, height: int, seconds: float,
 
 
 CAPTION_FONT = 60          # pixels, in the subtitle script's own pixel space
-CAPTION_BOTTOM = 0.885     # bottom edge of the caption block, as a share of the height
+# bottom edge of the caption block, as a share of the height. Portrait keeps the
+# captions under the CTA bar, which owns the middle of the frame; landscape puts
+# them above the end card, which owns the bottom half there.
+CAPTION_BOTTOM = {"portrait": 0.885, "landscape": 0.53}
 CAPTION_LINE_HEIGHT = 1.28  # line spacing, in multiples of the font size
 
 
@@ -160,8 +163,9 @@ def caption_geometry(width: int, height: int, lines: int = 2) -> dict:
     style says is what lands on screen. The block sits below the CTA bar, which
     owns the middle of the frame in the last scene.
     """
-    font = CAPTION_FONT if height > width else 46
-    margin_v = int(round(height * (1.0 - CAPTION_BOTTOM)))
+    portrait = height > width
+    font = CAPTION_FONT if portrait else 46
+    margin_v = int(round(height * (1.0 - CAPTION_BOTTOM["portrait" if portrait else "landscape"])))
     bottom = height - margin_v
     top = bottom - int(font * CAPTION_LINE_HEIGHT * lines)
     return {"font": font, "margin_v": margin_v, "top": top, "bottom": bottom,
