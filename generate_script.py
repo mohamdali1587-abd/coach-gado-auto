@@ -257,6 +257,11 @@ def normalize_script(raw: dict) -> dict:
                     "kicker": " ".join(str(brand.get("kicker") or "").split()),
                     "footer": " ".join(str(brand.get("footer") or "").split()),
                 }
+        # a hand-written script can name the exact vetted clip for a scene; the
+        # normaliser must carry that choice through instead of dropping it
+        pinned = item.get("clip")
+        if isinstance(pinned, int) or (isinstance(pinned, str) and pinned.isdigit()):
+            scene["clip"] = int(pinned)
         overlay = item.get("overlay")
         if isinstance(overlay, dict):
             headline = " ".join(str(overlay.get("headline") or "").split())
