@@ -155,21 +155,50 @@ CAPTION_BOTTOM = {"portrait": 0.885, "landscape": 0.53}
 CAPTION_LINE_HEIGHT = 1.28  # line spacing, in multiples of the font size
 
 
-def caption_geometry(width: int, height: int, lines: int = 2) -> dict:
+def caption_geometry(width: int, height: int, cta_top: int | None = None,
+                     top_limit: int | None = None, lines: int = 2) -> dict:
     """Where the burned captions sit, in real pixels.
 
     The numbers live in the subtitle script's own pixel space, so the script is
     written with PlayResX/PlayResY set to the canvas and no force_style: what the
-    style says is what lands on screen. The block sits below the CTA bar, which
-    owns the middle of the frame in the last scene.
+    style says is what lands on screen. The band is placed against the brand
+    overlays that are actually on this canvas: under the end card in portrait,
+    above it in landscape, and never on top of a headline.
     """
     portrait = height > width
-    font = CAPTION_FONT if portrait else 46
-    margin_v = int(round(height * (1.0 - CAPTION_BOTTOM["portrait" if portrait else "landscape"])))
-    bottom = height - margin_v
-    top = bottom - int(font * CAPTION_LINE_HEIGHT * lines)
-    return {"font": font, "margin_v": margin_v, "top": top, "bottom": bottom,
-            "outline": 14 if height > width else 11, "margin_x": 60}
+    if portrait:
+        bottom = int(round(height * CAPTION_BOTTOM["portrait"]))
+        sizes = (CAPTION_FONT,)
+    else:
+        bottom = (cta_top - 6) if cta_top else (height - 40)
+        sizes = (46, 42, 38, 34, 30)
+    font, top = sizes[-1], bottom
+    for size in sizes:
+        candidate = bottom - int(size * CAPTION_LINE_HEIGHT * lines)
+        if top_limit is None or candidate >= top_limit + 6:
+            font, top = size, candidate
+            break
+    return {"font": font, "margin_v": height - bottom, "top": top, "bottom": bottom,
+            "outline": 14 if portrait else 11, "margin_x": 60}
+
+
+def overlay_limits(overlay_dir, scenes: list, width: int, height: int) -> tuple[int | None, int]:
+    """The end card's top edge and the lowest edge of every other brand overlay."""
+    cta_top, lowest = None, 0
+    for index, scene in enumerate(scenes, start=1):
+        png = Path(overlay_dir) / f"frame_{index:02d}_{width}x{height}.png"
+        if not png.exists():
+            continue
+        extent = overlay_extent(png)
+        if not extent:
+            continue
+        top, bottom = extent
+        overlay = scene.get("overlay") if isinstance(scene.get("overlay"), dict) else {}
+        if overlay.get("cta"):
+            cta_top = top if cta_top is None else min(cta_top, top)
+        else:
+            lowest = max(lowest, bottom)
+    return cta_top, lowest
 
 
 def _ass_time(stamp: str) -> str:
@@ -276,8 +305,8 @@ def check_single_cta(script: dict) -> None:
         raise SystemExit(f"the CTA bar is drawn in scenes {cta_scenes}; it may appear only once")
 
 
-def burn_subtitles(source, srt, target, width: int, height: int, crf: int = 21) -> None:
-    geo = caption_geometry(width, height)
+def burn_subtitles(source, srt, target, width: int, height: int, crf: int = 21, geo: dict | None = None) -> None:
+    geo = geo or caption_geometry(width, height)
     ass_path = srt.with_suffix(".ass")
     cues = write_ass(srt, ass_path, width, height, geo)
     common.log(f"captions: {cues} cues in {ass_path.name}, rows {geo['top']}-{geo['bottom']}")
@@ -376,7 +405,8 @@ def build_ratio(script: dict, ratio: str, args) -> dict:
     manifest_path = common.MEDIA_DIR / "manifest.json"
     if manifest_path.exists():
         check_no_repeat_clips(manifest_path)
-    geo = caption_geometry(width, height)
+    cta_top, top_limit = overlay_limits(common.OVERLAY_DIR, script.get("scenes") or [], width, height)
+    geo = caption_geometry(width, height, cta_top=cta_top, top_limit=top_limit)
     check_captions_clear(common.OVERLAY_DIR, width, height, geo)
 
     work = common.OUTPUT_DIR / f"work_{ratio}"
@@ -450,7 +480,7 @@ def build_ratio(script: dict, ratio: str, args) -> dict:
 
     final = OUTPUTS[ratio]
     burned = work / final.name
-    burn_subtitles(silent, local_srt, burned, width, height, args.crf)
+    burn_subtitles(silent, local_srt, burned, width, height, args.crf, geo=geo)
     shutil.move(str(burned), str(final))
     shutil.rmtree(work, ignore_errors=True)
     size_mb = final.stat().st_size / (1024 * 1024)
