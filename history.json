@@ -101,6 +101,17 @@
       "youtube_id": "lJJZ3OtfoOE",
       "url": "https://youtu.be/lJJZ3OtfoOE",
       "privacy": "private"
+    },
+    {
+      "date": "2026-12-10T09:07:21+00:00",
+      "script_id": "coach-gado-011",
+      "slug": "short-sleep-makes-hunger-louder",
+      "title": "Short sleep makes hunger louder",
+      "topic": "Short sleep makes hunger louder",
+      "template": "protein",
+      "youtube_id": "Uw6JxAwO3ss",
+      "url": "https://youtu.be/Uw6JxAwO3ss",
+      "privacy": "private"
     }
   ],
   "topics": [
@@ -112,7 +123,8 @@
     "Three short workouts beat one heroic one",
     "You didn't plan that snack. Your kitchen did.",
     "Friday doesn't undo five days. Saturday does.",
-    "Protein first. Bread last. Same plate."
+    "Protein first. Bread last. Same plate.",
+    "Short sleep makes hunger louder"
   ],
   "templates": [
     "protein",
@@ -123,6 +135,7 @@
     "habit",
     "myths",
     "recovery",
-    "habit"
+    "habit",
+    "protein"
   ]
 }
