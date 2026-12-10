@@ -178,6 +178,17 @@
       "youtube_id": "iEskRBlOaxY",
       "url": "https://youtu.be/iEskRBlOaxY",
       "privacy": "private"
+    },
+    {
+      "date": "2026-12-10T09:13:43+00:00",
+      "script_id": "coach-gado-018",
+      "slug": "daily-weight-is-noise-weekly-weight-is-a-trend",
+      "title": "Daily weight is noise. Weekly weight is a trend.",
+      "topic": "Daily weight is noise. Weekly weight is a trend.",
+      "template": "myths",
+      "youtube_id": "Px3NWbSd5So",
+      "url": "https://youtu.be/Px3NWbSd5So",
+      "privacy": "private"
     }
   ],
   "topics": [
@@ -196,7 +207,8 @@
     "Serve the vegetables before the rice.",
     "Seven thousand steps is enough to start.",
     "Fullness arrives twenty minutes late.",
-    "Your shopping list is written by your stomach."
+    "Your shopping list is written by your stomach.",
+    "Daily weight is noise. Weekly weight is a trend."
   ],
   "templates": [
     "protein",
@@ -214,6 +226,7 @@
     "mistakes",
     "beginner",
     "recovery",
+    "myths",
     "myths"
   ]
 }
