@@ -123,6 +123,17 @@
       "youtube_id": "MPh3th4c-W0",
       "url": "https://youtu.be/MPh3th4c-W0",
       "privacy": "private"
+    },
+    {
+      "date": "2026-12-10T09:09:16+00:00",
+      "script_id": "coach-gado-013",
+      "slug": "two-strength-sessions-hold-what-you-already-have",
+      "title": "Two strength sessions hold what you already have.",
+      "topic": "Two strength sessions hold what you already have.",
+      "template": "plateau",
+      "youtube_id": "xPu-jDbsqOI",
+      "url": "https://youtu.be/xPu-jDbsqOI",
+      "privacy": "private"
     }
   ],
   "topics": [
@@ -136,7 +147,8 @@
     "Friday doesn't undo five days. Saturday does.",
     "Protein first. Bread last. Same plate.",
     "Short sleep makes hunger louder",
-    "Thirst reads as hunger at three in the afternoon."
+    "Thirst reads as hunger at three in the afternoon.",
+    "Two strength sessions hold what you already have."
   ],
   "templates": [
     "protein",
@@ -149,6 +161,7 @@
     "recovery",
     "habit",
     "protein",
-    "routine"
+    "routine",
+    "plateau"
   ]
 }
