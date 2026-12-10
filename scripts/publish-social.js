@@ -1,40 +1,119 @@
 #!/usr/bin/env node
 // Publishes due rows from the Google Sheet queue to Instagram and the Facebook Page.
-// No dependencies. Configured by environment variables (see .github/workflows/publish-social.yml).
+// No npm dependencies.
+//
+// Auth: GitHub Actions issues an OIDC token (permissions: id-token: write). The script
+// exchanges it through Workload Identity Federation for the coach-gado-publisher
+// service account and uses that to read the queue and the private config sheet.
+// There are no long-lived keys and no repository secrets.
 
-const SHEET_CSV_URL = process.env.SHEET_CSV_URL || '';
-const PAGE_TOKEN = process.env.META_PAGE_TOKEN || '';
-const PAGE_ID = process.env.META_PAGE_ID || '';
-const IG_ID = process.env.META_IG_USER_ID || '';
-const GRAPH = process.env.GRAPH_VERSION || 'v25.0';
-const DRY = (process.env.DRY_RUN || '').toLowerCase() === 'true' || process.env.DRY_RUN === '1';
-const AUTO_COMMIT = process.env.AUTO_COMMIT === '1';
-const STATE_PATH = process.env.STATE_PATH || 'state/published.json';
+const PROJECT_NUMBER = '1082764623671';
+const POOL_ID = 'github';
+const PROVIDER_ID = 'github-actions';
+const SERVICE_ACCOUNT = 'coach-gado-publisher@operating-day-516700-c3.iam.gserviceaccount.com';
+
+const QUEUE_SHEET_ID = process.env.QUEUE_SHEET_ID || '1l4RxkQPSRamDytnBuTC24LEsXfTsc8gYtQcjkVyN7L0';
+const QUEUE_TAB = 'Queue';
+const CONFIG_SHEET_ID = process.env.CONFIG_SHEET_ID || '16wFh1ZEt2YtBzKs8L8kIiTq6t5J4L6dN7e69XqLwpfg';
+const CONFIG_TAB = 'Config';
+
+const GRAPH_VERSION = process.env.GRAPH_VERSION || 'v25.0';
 const TZ = 'Africa/Cairo';
+const DRY = /^(1|true|yes)$/i.test(process.env.DRY_RUN || '');
 
-const fs = require('fs');
-const { execSync } = require('child_process');
+// Sheet columns A..J, in order.
+const HEADER = ['م', 'التاريخ', 'الوقت', 'المنصات', 'النوع', 'لينك الميديا', 'الكابشن', 'الحالة', 'النتيجة', 'ملاحظات'];
+const COL = { id: 0, date: 1, time: 2, platforms: 3, format: 4, media: 5, caption: 6, status: 7, result: 8, notes: 9 };
+
+// A row is published when الحالة holds one of these.
+const READY = ['queued', 'pending', 'scheduled', 'مجدول', 'جاهز', 'بانتظار النشر'];
+// Written back by this script.
+const STATUS_WORKING = 'جارٍ النشر';
+const STATUS_DONE = 'تم النشر';
+const STATUS_FAILED = 'فشل';
 
 function log(...a) { console.log(new Date().toISOString(), ...a); }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-function parseCsv(text) {
-  const rows = [];
-  let row = [], field = '', inQ = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (inQ) {
-      if (c === '"') {
-        if (text[i + 1] === '"') { field += '"'; i++; } else { inQ = false; }
-      } else field += c;
-    } else if (c === '"') inQ = true;
-    else if (c === ',') { row.push(field); field = ''; }
-    else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
-    else if (c === '\r') { /* skip */ }
-    else field += c;
+/* ---------- Google auth: OIDC -> Workload Identity Federation ---------- */
+
+async function googleToken() {
+  if (process.env.GOOGLE_ACCESS_TOKEN) return process.env.GOOGLE_ACCESS_TOKEN;
+
+  const idUrl = process.env.ACTIONS_ID_TOKEN_REQUEST_URL;
+  const idReqToken = process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
+  if (!idUrl || !idReqToken) {
+    throw new Error('No Google credentials. Run inside GitHub Actions with "permissions: id-token: write", or set GOOGLE_ACCESS_TOKEN for a local test.');
   }
-  if (field.length || row.length) { row.push(field); rows.push(row); }
-  return rows.filter(r => r.some(v => String(v).trim() !== ''));
+
+  const audience = `//iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${POOL_ID}/providers/${PROVIDER_ID}`;
+  const sep = idUrl.includes('?') ? '&' : '?';
+  const idRes = await fetch(`${idUrl}${sep}audience=${encodeURIComponent(audience)}`, {
+    headers: { Authorization: `bearer ${idReqToken}` },
+  });
+  const idJson = await idRes.json().catch(() => ({}));
+  if (!idJson.value) throw new Error('Could not get the GitHub OIDC token: ' + JSON.stringify(idJson));
+
+  const stsRes = await fetch('https://sts.googleapis.com/v1/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      audience,
+      grantType: 'urn:ietf:params:oauth:grant-type:token-exchange',
+      requestedTokenType: 'urn:ietf:params:oauth:token-type:access_token',
+      scope: 'https://www.googleapis.com/auth/cloud-platform',
+      subjectTokenType: 'urn:ietf:params:oauth:token-type:jwt',
+      subjectToken: idJson.value,
+    }),
+  });
+  const sts = await stsRes.json().catch(() => ({}));
+  if (!sts.access_token) throw new Error('Workload Identity Federation exchange failed: ' + JSON.stringify(sts));
+
+  const iamRes = await fetch(
+    `https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${SERVICE_ACCOUNT}:generateAccessToken`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${sts.access_token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scope: ['https://www.googleapis.com/auth/spreadsheets'] }),
+    }
+  );
+  const iam = await iamRes.json().catch(() => ({}));
+  if (!iam.accessToken) throw new Error('Service account token request failed: ' + JSON.stringify(iam));
+  return iam.accessToken;
 }
+
+/* ---------- Sheets ---------- */
+
+async function sheetGet(token, sheetId, range) {
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${encodeURIComponent(range)}?valueRenderOption=FORMATTED_VALUE`;
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`Reading ${range} failed: ${(json.error && json.error.message) || res.status}`);
+  return json.values || [];
+}
+
+async function sheetWrite(token, sheetId, data) {
+  const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values:batchUpdate`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ valueInputOption: 'RAW', data }),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`Writing results failed: ${(json.error && json.error.message) || res.status}`);
+  return json;
+}
+
+async function loadConfig(token) {
+  const rows = await sheetGet(token, CONFIG_SHEET_ID, `${CONFIG_TAB}!A1:B30`);
+  const cfg = {};
+  for (const r of rows) {
+    const k = String((r && r[0]) || '').trim();
+    if (k) cfg[k] = String((r && r[1]) || '').trim();
+  }
+  return cfg;
+}
+
+/* ---------- Date and time ---------- */
 
 function tzOffsetMs(date) {
   const dtf = new Intl.DateTimeFormat('en-US', {
@@ -47,50 +126,65 @@ function tzOffsetMs(date) {
   return asUtc - date.getTime();
 }
 
+// Cairo wall-clock date + time to a real instant.
 function cairoToUtc(dateStr, timeStr) {
-  const dm = String(dateStr).trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!dm) return null;
-  const tm = String(timeStr).trim().match(/^(\d{1,2}):(\d{2})/);
+  const d = String(dateStr || '').trim();
+  const t = String(timeStr || '').trim();
+  let dm = d.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  let y, mo, day;
+  if (dm) { y = +dm[1]; mo = +dm[2]; day = +dm[3]; }
+  else {
+    dm = d.match(/^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4})$/); // day/month/year
+    if (!dm) return null;
+    day = +dm[1]; mo = +dm[2]; y = +dm[3];
+  }
+  const tm = t.match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp][Mm])?$/);
   if (!tm) return null;
-  const guess = Date.UTC(+dm[1], +dm[2] - 1, +dm[3], +tm[1], +tm[2], 0);
+  let h = +tm[1];
+  const mi = +tm[2];
+  if (tm[3]) {
+    if (h === 12) h = 0;
+    if (/[Pp]/.test(tm[3])) h += 12;
+  }
+  if (mo < 1 || mo > 12 || day < 1 || day > 31 || h > 23 || mi > 59) return null;
+  const guess = Date.UTC(y, mo - 1, day, h, mi, 0);
   let ts = guess - tzOffsetMs(new Date(guess));
   ts = guess - tzOffsetMs(new Date(ts));
   return new Date(ts);
 }
 
+/* ---------- Meta Graph API ---------- */
+
 function isVideo(row) {
-  if (/reel|video/i.test(row.format)) return true;
+  if (/reel|فيديو|ريل/i.test(row.format)) return true;
   return /\.(mp4|mov|m4v)(\?|$)/i.test(row.mediaUrl);
 }
 
-async function graphPost(path, params) {
-  const url = `https://graph.facebook.com/${GRAPH}/${path}`;
-  const body = new URLSearchParams({ ...params, access_token: PAGE_TOKEN });
-  const res = await fetch(url, { method: 'POST', body });
+async function graphPost(token, path, params) {
+  const body = new URLSearchParams({ ...params, access_token: token });
+  const res = await fetch(`https://graph.facebook.com/${GRAPH_VERSION}/${path}`, { method: 'POST', body });
   const json = await res.json().catch(() => ({}));
   if (!res.ok || json.error) {
     const e = json.error || {};
-    throw new Error(`Graph ${path} failed: ${e.message || res.status} (code ${e.code || '?'}${e.error_subcode ? '/' + e.error_subcode : ''})`);
+    throw new Error(`Graph ${path}: ${e.message || res.status} (code ${e.code || '?'}${e.error_subcode ? '/' + e.error_subcode : ''})`);
   }
   return json;
 }
 
-async function graphGet(path, params) {
-  const qs = new URLSearchParams({ ...params, access_token: PAGE_TOKEN });
-  const res = await fetch(`https://graph.facebook.com/${GRAPH}/${path}?${qs}`);
+async function graphGet(token, path, params) {
+  const qs = new URLSearchParams({ ...params, access_token: token });
+  const res = await fetch(`https://graph.facebook.com/${GRAPH_VERSION}/${path}?${qs}`);
   const json = await res.json().catch(() => ({}));
   if (!res.ok || json.error) {
     const e = json.error || {};
-    throw new Error(`Graph GET ${path} failed: ${e.message || res.status} (code ${e.code || '?'})`);
+    throw new Error(`Graph GET ${path}: ${e.message || res.status} (code ${e.code || '?'})`);
   }
   return json;
 }
 
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-
-async function waitForContainer(id, tries = 60, everyMs = 10000) {
+async function waitForContainer(token, id, tries = 60, everyMs = 10000) {
   for (let i = 0; i < tries; i++) {
-    const st = await graphGet(id, { fields: 'status_code,status' });
+    const st = await graphGet(token, id, { fields: 'status_code,status' });
     if (st.status_code === 'FINISHED') return;
     if (st.status_code === 'ERROR' || st.status_code === 'EXPIRED') {
       throw new Error(`Instagram container ${st.status_code}: ${st.status || ''}`);
@@ -100,8 +194,10 @@ async function waitForContainer(id, tries = 60, everyMs = 10000) {
   throw new Error('Instagram container did not finish in time');
 }
 
-async function publishInstagram(row) {
-  if (!IG_ID) throw new Error('META_IG_USER_ID is not set');
+async function publishInstagram(cfg, row) {
+  const igId = cfg.META_IG_USER_ID;
+  const token = cfg.META_PAGE_TOKEN;
+  if (!igId) throw new Error('META_IG_USER_ID is missing from the config sheet');
   const params = { caption: row.caption };
   if (isVideo(row)) {
     params.media_type = 'REELS';
@@ -110,102 +206,129 @@ async function publishInstagram(row) {
   } else {
     params.image_url = row.mediaUrl;
   }
-  if (DRY) return `dry-run: would create Instagram ${isVideo(row) ? 'Reel' : 'image'} container`;
-  const container = await graphPost(`${IG_ID}/media`, params);
-  if (isVideo(row)) await waitForContainer(container.id);
-  const published = await graphPost(`${IG_ID}/media_publish`, { creation_id: container.id });
+  if (DRY) return 'dry-run: would create an Instagram ' + (isVideo(row) ? 'Reel' : 'image') + ' container';
+  const container = await graphPost(token, `${igId}/media`, params);
+  if (isVideo(row)) await waitForContainer(token, container.id);
+  const published = await graphPost(token, `${igId}/media_publish`, { creation_id: container.id });
   return published.id;
 }
 
-async function publishFacebook(row) {
-  if (!PAGE_ID) throw new Error('META_PAGE_ID is not set');
-  if (DRY) return `dry-run: would post ${isVideo(row) ? 'video' : 'photo'} to the Page`;
+async function publishFacebook(cfg, row) {
+  const pageId = cfg.META_PAGE_ID;
+  const token = cfg.META_PAGE_TOKEN;
+  if (!pageId) throw new Error('META_PAGE_ID is missing from the config sheet');
+  if (DRY) return 'dry-run: would post a ' + (isVideo(row) ? 'video' : 'photo') + ' to the Page';
   const out = isVideo(row)
-    ? await graphPost(`${PAGE_ID}/videos`, { file_url: row.mediaUrl, description: row.caption })
-    : await graphPost(`${PAGE_ID}/photos`, { url: row.mediaUrl, message: row.caption });
+    ? await graphPost(token, `${pageId}/videos`, { file_url: row.mediaUrl, description: row.caption })
+    : await graphPost(token, `${pageId}/photos`, { url: row.mediaUrl, message: row.caption });
   return out.id || out.post_id || 'ok';
 }
 
-function loadState() {
-  try { return JSON.parse(fs.readFileSync(STATE_PATH, 'utf8')); } catch { return {}; }
-}
-
-function saveState(state) {
-  fs.mkdirSync(require('path').dirname(STATE_PATH), { recursive: true });
-  fs.writeFileSync(STATE_PATH, JSON.stringify(state, null, 2) + '\n');
-}
-
-function commitState(message) {
-  if (!AUTO_COMMIT) return;
-  try {
-    execSync(`git add ${STATE_PATH} && (git diff --quiet --cached || git commit -m ${JSON.stringify(message)}) && git push`, { stdio: 'inherit' });
-  } catch (e) {
-    log('state commit failed:', e.message);
-  }
-}
+/* ---------- Main ---------- */
 
 async function main() {
-  if (!SHEET_CSV_URL) throw new Error('SHEET_CSV_URL is not set');
-  const res = await fetch(SHEET_CSV_URL, { redirect: 'follow' });
-  if (!res.ok) throw new Error(`Sheet fetch failed: HTTP ${res.status}`);
-  const rows = parseCsv(await res.text());
-  if (!rows.length) { log('sheet is empty'); return; }
+  const google = await googleToken();
+  const cfg = await loadConfig(google);
 
-  const header = rows[0].map(h => String(h).trim());
-  const idx = name => header.indexOf(name);
-  const col = { id: idx('م'), date: idx('التاريخ'), time: idx('الوقت'), platforms: idx('المنصات'), format: idx('النوع'), media: idx('لينك الميديا'), caption: idx('الكابشن'), status: idx('الحالة') };
-  const missing = Object.entries(col).filter(([, v]) => v < 0).map(([k]) => k);
-  if (missing.length) throw new Error('Missing sheet columns: ' + missing.join(', '));
+  if (!cfg.META_PAGE_TOKEN) throw new Error('META_PAGE_TOKEN is missing from the config sheet. Add the Page access token there and rerun.');
 
-  const state = loadState();
+  const rows = await sheetGet(google, QUEUE_SHEET_ID, `${QUEUE_TAB}!A1:J300`);
+  if (rows.length < 1) { log('the queue is empty'); return; }
+
+  const header = rows[0].map(h => String(h || '').trim());
+  const bad = HEADER.filter((name, i) => header[i] !== name);
+  if (bad.length) {
+    throw new Error('The Queue header changed. Expected ' + JSON.stringify(HEADER) + ' but found ' + JSON.stringify(header));
+  }
+
   const now = Date.now();
   let published = 0;
 
-  for (const r of rows.slice(1)) {
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i] || [];
+    const cell = k => String(r[COL[k]] === undefined ? '' : r[COL[k]]).trim();
     const row = {
-      id: String(r[col.id] || '').trim(),
-      date: String(r[col.date] || '').trim(),
-      time: String(r[col.time] || '').trim(),
-      platforms: String(r[col.platforms] || '').trim(),
-      format: String(r[col.format] || '').trim(),
-      mediaUrl: String(r[col.media] || '').trim(),
-      caption: String(r[col.caption] || ''),
-      status: String(r[col.status] || '').trim(),
+      id: cell('id'),
+      date: cell('date'),
+      time: cell('time'),
+      platforms: cell('platforms'),
+      format: cell('format'),
+      mediaUrl: cell('media'),
+      caption: String(r[COL.caption] === undefined ? '' : r[COL.caption]),
+      status: cell('status'),
+      rowNumber: i + 1,
     };
     if (!row.id) continue;
-    if (row.status.toLowerCase() !== 'queued') continue;
-    if (state[row.id] && state[row.id].done) continue;
+    if (!READY.includes(row.status.toLowerCase())) continue;
 
     const due = cairoToUtc(row.date, row.time);
-    if (!due) { log(`${row.id}: bad date/time (${row.date} ${row.time}), skipped`); continue; }
+    if (!due) {
+      log(`${row.id}: cannot read the date or time (${row.date} ${row.time}); skipped`);
+      await sheetWrite(google, QUEUE_SHEET_ID, [{
+        range: `${QUEUE_TAB}!J${row.rowNumber}`,
+        values: [[`تعذر قراءة التاريخ أو الوقت. اكتب التاريخ 2026-12-11 والوقت 21:00`]],
+      }]);
+      continue;
+    }
     if (due.getTime() > now) { log(`${row.id}: due ${due.toISOString()}, waiting`); continue; }
-    if (!row.mediaUrl.startsWith('https://')) { log(`${row.id}: media link must be https, skipped`); continue; }
+    if (!/^https:\/\//i.test(row.mediaUrl)) {
+      log(`${row.id}: the media link must start with https; skipped`);
+      await sheetWrite(google, QUEUE_SHEET_ID, [{
+        range: `${QUEUE_TAB}!J${row.rowNumber}`,
+        values: [[`لينك الميديا لازم يكون رابط https عام`]],
+      }]);
+      continue;
+    }
 
-    log(`${row.id}: publishing to ${row.platforms}`);
-    state[row.id] = { startedAt: new Date().toISOString(), dueAt: due.toISOString(), results: {} };
-    saveState(state);
-    commitState(`${row.id}: publishing`);
+    const targets = row.platforms.split(/[,،]/).map(s => s.trim().toLowerCase()).filter(Boolean);
+    if (!targets.length) {
+      log(`${row.id}: no platform named; skipped`);
+      await sheetWrite(google, QUEUE_SHEET_ID, [{
+        range: `${QUEUE_TAB}!J${row.rowNumber}`,
+        values: [['اكتب المنصة: instagram أو facebook']],
+      }]);
+      continue;
+    }
 
-    const targets = row.platforms.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+    log(`${row.id}: publishing to ${targets.join(', ')}`);
+
+    // Claim the row before publishing so a crash cannot publish it twice.
+    await sheetWrite(google, QUEUE_SHEET_ID, [{
+      range: `${QUEUE_TAB}!H${row.rowNumber}:J${row.rowNumber}`,
+      values: [[STATUS_WORKING, '', `بدأ النشر ${new Date().toISOString()}`]],
+    }]);
+
+    const results = {};
     const failures = [];
     for (const t of targets) {
       try {
-        if (t === 'instagram' || t === 'ig') state[row.id].results.instagram = await publishInstagram(row);
-        else if (t === 'facebook' || t === 'fb' || t === 'page') state[row.id].results.facebook = await publishFacebook(row);
-        else failures.push(`${t}: unknown platform`);
+        if (t === 'instagram' || t === 'ig' || t === 'انستجرام' || t === 'إنستجرام') {
+          results.instagram = await publishInstagram(cfg, row);
+        } else if (t === 'facebook' || t === 'fb' || t === 'page' || t === 'فيسبوك') {
+          results.facebook = await publishFacebook(cfg, row);
+        } else {
+          failures.push(`${t}: unknown platform`);
+        }
       } catch (e) {
         failures.push(`${t}: ${e.message}`);
-        state[row.id].results[t] = 'ERROR: ' + e.message;
+        results[t] = 'ERROR: ' + e.message;
       }
     }
-    state[row.id].done = failures.length === 0;
-    state[row.id].finishedAt = new Date().toISOString();
-    if (failures.length) state[row.id].errors = failures;
-    saveState(state);
-    commitState(`${row.id}: ${failures.length ? 'failed' : 'published'}`);
-    if (!failures.length) published++;
-    log(`${row.id}: ${failures.length ? 'FAILED ' + failures.join(' | ') : 'published ' + JSON.stringify(state[row.id].results)}`);
+
+    const resultText = Object.entries(results).map(([k, v]) => `${k}: ${v}`).join(' | ');
+    await sheetWrite(google, QUEUE_SHEET_ID, [{
+      range: `${QUEUE_TAB}!H${row.rowNumber}:J${row.rowNumber}`,
+      values: [[
+        failures.length ? STATUS_FAILED : STATUS_DONE,
+        resultText,
+        failures.length ? failures.join(' | ') : `نُشر ${new Date().toISOString()}`,
+      ]],
+    }]);
+
+    if (failures.length) log(`${row.id}: FAILED ${failures.join(' | ')}`);
+    else { published++; log(`${row.id}: published ${resultText}`); }
   }
+
   log(`done. published ${published} row(s).`);
 }
 
