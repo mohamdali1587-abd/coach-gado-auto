@@ -145,6 +145,17 @@
       "youtube_id": "Hnjx5-OaWcI",
       "url": "https://youtu.be/Hnjx5-OaWcI",
       "privacy": "private"
+    },
+    {
+      "date": "2026-12-10T09:11:01+00:00",
+      "script_id": "coach-gado-015",
+      "slug": "seven-thousand-steps-is-enough-to-start",
+      "title": "Seven thousand steps is enough to start.",
+      "topic": "Seven thousand steps is enough to start.",
+      "template": "beginner",
+      "youtube_id": "xF06e1MbASI",
+      "url": "https://youtu.be/xF06e1MbASI",
+      "privacy": "private"
     }
   ],
   "topics": [
@@ -160,7 +171,8 @@
     "Short sleep makes hunger louder",
     "Thirst reads as hunger at three in the afternoon.",
     "Two strength sessions hold what you already have.",
-    "Serve the vegetables before the rice."
+    "Serve the vegetables before the rice.",
+    "Seven thousand steps is enough to start."
   ],
   "templates": [
     "protein",
@@ -175,6 +187,7 @@
     "protein",
     "routine",
     "plateau",
-    "mistakes"
+    "mistakes",
+    "beginner"
   ]
 }
