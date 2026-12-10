@@ -61,6 +61,24 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Check that the secrets exist
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          YOUTUBE_CLIENT_SECRET_B64: ${{ secrets.YOUTUBE_CLIENT_SECRET_B64 }}
+          YOUTUBE_TOKEN_B64: ${{ secrets.YOUTUBE_TOKEN_B64 }}
+        run: |
+          missing=""
+          if [ -z "$GEMINI_API_KEY" ]; then missing="$missing GEMINI_API_KEY"; fi
+          if [ -z "$PIXABAY_API_KEY" ]; then missing="$missing PIXABAY_API_KEY"; fi
+          if [ -z "$YOUTUBE_CLIENT_SECRET_B64" ]; then missing="$missing YOUTUBE_CLIENT_SECRET_B64"; fi
+          if [ -z "$YOUTUBE_TOKEN_B64" ]; then missing="$missing YOUTUBE_TOKEN_B64"; fi
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing"
+            exit 1
+          fi
+          echo "Secrets OK."
+
       - name: Render and upload the batch
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
