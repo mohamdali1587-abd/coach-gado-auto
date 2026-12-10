@@ -167,6 +167,17 @@
       "youtube_id": "TyvYCC50Xr4",
       "url": "https://youtu.be/TyvYCC50Xr4",
       "privacy": "private"
+    },
+    {
+      "date": "2026-12-10T09:12:45+00:00",
+      "script_id": "coach-gado-017",
+      "slug": "your-shopping-list-is-written-by-your-stomach",
+      "title": "Your shopping list is written by your stomach.",
+      "topic": "Your shopping list is written by your stomach.",
+      "template": "myths",
+      "youtube_id": "iEskRBlOaxY",
+      "url": "https://youtu.be/iEskRBlOaxY",
+      "privacy": "private"
     }
   ],
   "topics": [
@@ -184,7 +195,8 @@
     "Two strength sessions hold what you already have.",
     "Serve the vegetables before the rice.",
     "Seven thousand steps is enough to start.",
-    "Fullness arrives twenty minutes late."
+    "Fullness arrives twenty minutes late.",
+    "Your shopping list is written by your stomach."
   ],
   "templates": [
     "protein",
@@ -201,6 +213,7 @@
     "plateau",
     "mistakes",
     "beginner",
-    "recovery"
+    "recovery",
+    "myths"
   ]
 }
