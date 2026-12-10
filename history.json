@@ -112,6 +112,17 @@
       "youtube_id": "Uw6JxAwO3ss",
       "url": "https://youtu.be/Uw6JxAwO3ss",
       "privacy": "private"
+    },
+    {
+      "date": "2026-12-10T09:08:16+00:00",
+      "script_id": "coach-gado-012",
+      "slug": "thirst-reads-as-hunger-at-three-in-the-afternoon",
+      "title": "Thirst reads as hunger at three in the afternoon.",
+      "topic": "Thirst reads as hunger at three in the afternoon.",
+      "template": "routine",
+      "youtube_id": "MPh3th4c-W0",
+      "url": "https://youtu.be/MPh3th4c-W0",
+      "privacy": "private"
     }
   ],
   "topics": [
@@ -124,7 +135,8 @@
     "You didn't plan that snack. Your kitchen did.",
     "Friday doesn't undo five days. Saturday does.",
     "Protein first. Bread last. Same plate.",
-    "Short sleep makes hunger louder"
+    "Short sleep makes hunger louder",
+    "Thirst reads as hunger at three in the afternoon."
   ],
   "templates": [
     "protein",
@@ -136,6 +148,7 @@
     "myths",
     "recovery",
     "habit",
-    "protein"
+    "protein",
+    "routine"
   ]
 }
