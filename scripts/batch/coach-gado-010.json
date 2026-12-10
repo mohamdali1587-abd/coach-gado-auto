@@ -20,7 +20,7 @@
   "scenes": [
     {
       "narration": "Your plate has three things on it. Order them.",
-      "visual": "eating table family",
+      "visual": "plate with food",
       "overlay": {
         "kicker": "",
         "headline": "ORDER | THE PLATE"
