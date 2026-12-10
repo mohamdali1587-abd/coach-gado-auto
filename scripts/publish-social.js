@@ -161,8 +161,11 @@ function isVideo(row) {
 }
 
 async function graphPost(token, path, params) {
-  const body = new URLSearchParams({ ...params, access_token: token });
-  const res = await fetch(`https://graph.facebook.com/${GRAPH_VERSION}/${path}`, { method: 'POST', body });
+  const res = await fetch(`https://graph.facebook.com/${GRAPH_VERSION}/${path}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: new URLSearchParams(params),
+  });
   const json = await res.json().catch(() => ({}));
   if (!res.ok || json.error) {
     const e = json.error || {};
@@ -172,8 +175,11 @@ async function graphPost(token, path, params) {
 }
 
 async function graphGet(token, path, params) {
-  const qs = new URLSearchParams({ ...params, access_token: token });
-  const res = await fetch(`https://graph.facebook.com/${GRAPH_VERSION}/${path}?${qs}`);
+  const qs = new URLSearchParams(params || {});
+  const query = qs.toString() ? `?${qs}` : '';
+  const res = await fetch(`https://graph.facebook.com/${GRAPH_VERSION}/${path}${query}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
   const json = await res.json().catch(() => ({}));
   if (!res.ok || json.error) {
     const e = json.error || {};
@@ -194,9 +200,8 @@ async function waitForContainer(token, id, tries = 60, everyMs = 10000) {
   throw new Error('Instagram container did not finish in time');
 }
 
-async function publishInstagram(cfg, row) {
+async function publishInstagram(token, cfg, row) {
   const igId = cfg.META_IG_USER_ID;
-  const token = cfg.META_PAGE_TOKEN;
   if (!igId) throw new Error('META_IG_USER_ID is missing from the config sheet');
   const params = { caption: row.caption };
   if (isVideo(row)) {
@@ -213,9 +218,8 @@ async function publishInstagram(cfg, row) {
   return published.id;
 }
 
-async function publishFacebook(cfg, row) {
+async function publishFacebook(token, cfg, row) {
   const pageId = cfg.META_PAGE_ID;
-  const token = cfg.META_PAGE_TOKEN;
   if (!pageId) throw new Error('META_PAGE_ID is missing from the config sheet');
   if (DRY) return 'dry-run: would post a ' + (isVideo(row) ? 'video' : 'photo') + ' to the Page';
   const out = isVideo(row)
@@ -224,13 +228,96 @@ async function publishFacebook(cfg, row) {
   return out.id || out.post_id || 'ok';
 }
 
+// A token that no longer works must stop the run before anything is attempted.
+async function verifyToken(token, cfg) {
+  if (!cfg.META_PAGE_ID) throw new Error('META_PAGE_ID is missing from the config sheet');
+  return graphGet(token, cfg.META_PAGE_ID, { fields: 'id,name' });
+}
+
+
+/* ---------- Probe: prove the token before anything is published ---------- */
+
+async function probe(token) {
+  const google = await googleToken();
+  GOOGLE = google;
+
+  const me = await graphGet(token, 'me', { fields: 'id,name' });
+  log(`token belongs to ${me.name || 'unnamed'} (${me.id})`);
+
+  const perms = await graphGet(token, 'me/permissions', {});
+  const granted = (perms.data || []).filter(p => p.status === 'granted').map(p => p.permission).sort();
+  log('granted permissions: ' + granted.join(', '));
+  const needed = ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts', 'instagram_basic', 'instagram_content_publish'];
+  const missing = needed.filter(n => !granted.includes(n));
+  if (missing.length) throw new Error('the token is missing these permissions: ' + missing.join(', '));
+
+  const accounts = await graphGet(token, 'me/accounts', {
+    fields: 'id,name,instagram_business_account{id,username}',
+    limit: '50',
+  });
+  const pages = accounts.data || [];
+  if (!pages.length) throw new Error('this token can see no Facebook Pages. Assign the Page to the system user.');
+  log('pages: ' + pages.map(p => `${p.name} (${p.id})` + (p.instagram_business_account ? ` -> IG @${p.instagram_business_account.username}` : ' -> no Instagram account')).join(' | '));
+
+  const withIg = pages.filter(p => p.instagram_business_account);
+  if (!withIg.length) throw new Error('none of the pages has an Instagram professional account connected to it.');
+  const page = withIg[0];
+  const igId = page.instagram_business_account.id;
+
+  await sheetWrite(google, CONFIG_SHEET_ID, [
+    { range: `${CONFIG_TAB}!A3:B3`, values: [['META_PAGE_ID', page.id]] },
+    { range: `${CONFIG_TAB}!A4:B4`, values: [['META_IG_USER_ID', igId]] },
+  ]);
+  log(`wrote the page and Instagram ids to the config sheet: page ${page.id}, IG ${igId}`);
+
+  const pic = await graphGet(token, `${page.id}/picture`, { redirect: 'false' });
+  const imageUrl = pic && pic.data && pic.data.url;
+  if (!imageUrl) throw new Error('could not read the page picture to use as a test image.');
+
+  const container = await graphPost(token, `${igId}/media`, {
+    image_url: imageUrl,
+    caption: 'permission check, not published',
+  });
+  log(`created an Instagram container ${container.id} and did not publish it, so the publish permission is proven`);
+  return { page: page.id, ig: igId, container: container.id, permissions: granted };
+}
+
 /* ---------- Main ---------- */
 
+let GOOGLE = null;
+
+// A failure has to be visible, not silent: it goes into the config sheet where
+// the run status lives, and the job still exits non-zero so GitHub shows it red.
+async function recordFatal(message) {
+  if (!GOOGLE) return;
+  try {
+    await sheetWrite(GOOGLE, CONFIG_SHEET_ID, [
+      { range: `${CONFIG_TAB}!A5:B5`, values: [['LAST_ERROR_AT', new Date().toISOString()]] },
+      { range: `${CONFIG_TAB}!A6:B6`, values: [['LAST_ERROR', String(message).slice(0, 400)]] },
+    ]);
+  } catch (e) {
+    console.error('could not record the failure in the sheet:', e.message);
+  }
+}
+
 async function main() {
+  const token0 = process.env.META_PAGE_TOKEN || '';
+  if (process.argv.includes('--probe')) {
+    if (!token0) throw new Error('META_PAGE_TOKEN is not set, so there is nothing to probe.');
+    const out = await probe(token0);
+    log('PROBE OK ' + JSON.stringify(out));
+    return;
+  }
   const google = await googleToken();
+  GOOGLE = google;
   const cfg = await loadConfig(google);
 
-  if (!cfg.META_PAGE_TOKEN && !DRY) throw new Error('META_PAGE_TOKEN is missing from the config sheet. Add the Page access token there and rerun.');
+  const token = process.env.META_PAGE_TOKEN || '';
+  if (!token && !DRY) throw new Error('META_PAGE_TOKEN is not set. It belongs in a GitHub secret, never in the sheet.');
+  if (token) {
+    const page = await verifyToken(token, cfg);
+    log(`token checked: it works for page ${page.id} (${page.name || 'no name'})`);
+  }
 
   const rows = await sheetGet(google, QUEUE_SHEET_ID, `${QUEUE_TAB}!A1:J300`);
   if (rows.length < 1) { log('the queue is empty'); return; }
@@ -303,9 +390,9 @@ async function main() {
     for (const t of targets) {
       try {
         if (t === 'instagram' || t === 'ig' || t === 'انستجرام' || t === 'إنستجرام') {
-          results.instagram = await publishInstagram(cfg, row);
+          results.instagram = await publishInstagram(token, cfg, row);
         } else if (t === 'facebook' || t === 'fb' || t === 'page' || t === 'فيسبوك') {
-          results.facebook = await publishFacebook(cfg, row);
+          results.facebook = await publishFacebook(token, cfg, row);
         } else {
           failures.push(`${t}: unknown platform`);
         }
@@ -329,7 +416,21 @@ async function main() {
     else { published++; log(`${row.id}: published ${resultText}`); }
   }
 
+  if (published) {
+    await sheetWrite(google, QUEUE_SHEET_ID, []);
+    try {
+      await sheetWrite(google, CONFIG_SHEET_ID, [
+        { range: `${CONFIG_TAB}!A7:B7`, values: [['LAST_OK_AT', new Date().toISOString()]] },
+      ]);
+    } catch (e) {
+      log('could not record the heartbeat:', e.message);
+    }
+  }
   log(`done. published ${published} row(s).`);
 }
 
-main().catch(e => { console.error('FATAL:', e.message); process.exit(1); });
+main().catch(async e => {
+  console.error('FATAL:', e.message);
+  await recordFatal(e.message);
+  process.exit(1);
+});
