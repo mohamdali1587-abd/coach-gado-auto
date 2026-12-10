@@ -32,6 +32,10 @@ on:
         description: "Optional: comma separated video ids to delete and rebuild first"
         type: string
         default: ""
+      forget_ids:
+        description: "Optional: ids already deleted in Studio, only drop them from history.json"
+        type: string
+        default: ""
 
 concurrency:
   group: weekly-video
@@ -97,6 +101,7 @@ jobs:
           ONLY: ${{ github.event.inputs.only }}
           DRY_RUN: ${{ github.event.inputs.dry_run }}
           DELETE_IDS: ${{ github.event.inputs.delete_ids }}
+          FORGET_IDS: ${{ github.event.inputs.forget_ids }}
         run: |
           set -euo pipefail
           git config user.name "coach-gado-bot"
@@ -108,6 +113,16 @@ jobs:
             if ! git diff --quiet -- history.json; then
               git add history.json
               git commit -m "batch: forget deleted uploads"
+              git push
+            fi
+          fi
+
+          if [ -n "${FORGET_IDS:-}" ]; then
+            echo "== forgetting uploads already deleted by hand: $FORGET_IDS"
+            python delete_videos.py --ids "$FORGET_IDS" --forget-only
+            if ! git diff --quiet -- history.json; then
+              git add history.json
+              git commit -m "batch: forget uploads deleted in Studio"
               git push
             fi
           fi

@@ -27,6 +27,8 @@ def main() -> None:
     parser.add_argument("--ids", required=True, help="comma separated YouTube video ids")
     parser.add_argument("--forget", action="store_true",
                         help="drop the deleted ids from history.json so the batch rebuilds them")
+    parser.add_argument("--forget-only", action="store_true",
+                        help="no API call: the videos are already gone, just drop the history entries")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
@@ -36,6 +38,16 @@ def main() -> None:
 
     if args.dry_run:
         print(f"would delete {len(ids)}: {', '.join(ids)}")
+        return
+
+    if args.forget_only:
+        history = common.load_json(common.HISTORY_PATH, default=None) or {"version": 1, "videos": []}
+        gone = set(ids)
+        before = len(history.get("videos") or [])
+        history["videos"] = [v for v in (history.get("videos") or []) if v.get("youtube_id") not in gone]
+        common.save_history(history)
+        common.log(f"forgot {before - len(history['videos'])} entries: {before} -> {len(history['videos'])} videos")
+        print(f"forgot {before - len(history['videos'])}")
         return
 
     client_secret = common.ROOT / "client_secret.json"
