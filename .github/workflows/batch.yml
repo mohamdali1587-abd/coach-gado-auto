@@ -1,0 +1,119 @@
+name: Batch upload (private, one release per day)
+
+# Renders every script in scripts/batch/ and uploads it private with its own
+# publish-at, so YouTube releases one video per day at 08:00 Cairo without the
+# pipeline running again. Nothing goes public from this workflow: the release is
+# YouTube's scheduled publish, one video per date.
+#
+# The daily 08:00 job shares the same concurrency group, so the two can never
+# run at the same time. Uploaded scripts land in history.json, which is what
+# stops the daily job from picking them again.
+on:
+  workflow_dispatch:
+    inputs:
+      start_date:
+        description: "First release date, YYYY-MM-DD (08:00 Cairo each day after)"
+        required: true
+        type: string
+      ratio:
+        description: "Aspect ratio"
+        type: choice
+        options: ["9x16", "both"]
+        default: "9x16"
+      only:
+        description: "Optional: one script id only (e.g. coach-gado-012)"
+        type: string
+        default: ""
+      dry_run:
+        description: "Render only, upload nothing"
+        type: boolean
+        default: false
+
+concurrency:
+  group: weekly-video
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  batch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install ffmpeg and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core fonts-liberation
+
+      - name: Install Python packages
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Render and upload the batch
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          YOUTUBE_CLIENT_SECRET_B64: ${{ secrets.YOUTUBE_CLIENT_SECRET_B64 }}
+          YOUTUBE_TOKEN_B64: ${{ secrets.YOUTUBE_TOKEN_B64 }}
+          SCRIPT_LANGUAGE: en
+          TTS_VOICE: ${{ vars.TTS_VOICE }}
+          FILL_MODE: ${{ vars.FILL_MODE || 'blur' }}
+          START_DATE: ${{ github.event.inputs.start_date }}
+          RATIO: ${{ github.event.inputs.ratio }}
+          ONLY: ${{ github.event.inputs.only }}
+          DRY_RUN: ${{ github.event.inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          git config user.name "coach-gado-bot"
+          git config user.email "coach-gado-bot@users.noreply.github.com"
+
+          offset=0
+          for script in $(ls scripts/batch/*.json | sort); do
+            id=$(python -c "import json;print(json.load(open('$script'))['id'])")
+            if [ -n "${ONLY:-}" ] && [ "$id" != "$ONLY" ]; then
+              continue
+            fi
+            if python -c "import json,sys;h=json.load(open('history.json'));sys.exit(0 if '$id' in {v.get('script_id') for v in h.get('videos',[])} else 1)"; then
+              echo "$id is already in history.json, skipping"
+              continue
+            fi
+
+            release=$(date -u -d "${START_DATE} +${offset} days" +%Y-%m-%d)
+            args=(--script-file "$script" --ratio "$RATIO" --privacy private)
+            if [ "${DRY_RUN:-false}" = "true" ]; then
+              args+=(--no-upload)
+              echo "== $id (dry run, no upload)"
+            else
+              args+=(--publish-at "${release}T08:00:00+02:00" --force)
+              echo "== $id -> publishes $release 08:00 Cairo"
+            fi
+
+            python pipeline.py "${args[@]}"
+
+            if [ "${DRY_RUN:-false}" = "true" ]; then
+              continue
+            fi
+            offset=$((offset + 1))
+
+            # keep progress durable: a cap or a crash mid-batch must not make a
+            # second run upload the same video again
+            if ! git diff --quiet -- history.json; then
+              git add history.json
+              git commit -m "batch: record $id for $release"
+              git push
+            fi
+          done
+
+          echo "batch finished"

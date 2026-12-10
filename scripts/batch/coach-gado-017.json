@@ -1,0 +1,57 @@
+{
+  "id": "coach-gado-017",
+  "title": "Your shopping list is written by your stomach.",
+  "description": "Walk into a shop hungry and the list changes itself. Shop after a meal, carry three things on the list, and skip the aisle you already know is a problem. What comes home is what you eat all week. Calm, no hype, no promises.",
+  "tags": [
+    "fat loss",
+    "groceries",
+    "food environment",
+    "habits",
+    "nutrition",
+    "fat loss tips",
+    "routine",
+    "calm fitness"
+  ],
+  "hashtags": [
+    "#fatloss",
+    "#nutrition",
+    "#fitness"
+  ],
+  "scenes": [
+    {
+      "narration": "Your shopping list is written by your stomach, not your plan.",
+      "visual": "fruit bowl",
+      "overlay": {
+        "kicker": "",
+        "headline": "SHOP | AFTER EATING"
+      }
+    },
+    {
+      "narration": "Shop after a meal, never before one.",
+      "visual": "eating table family"
+    },
+    {
+      "narration": "Hungry shoppers buy more, and they buy faster.",
+      "visual": "eating fast food"
+    },
+    {
+      "narration": "Three things on the list: protein, vegetables, fruit.",
+      "visual": "meal prep"
+    },
+    {
+      "narration": "Skip the aisle you already know is a problem.",
+      "visual": "kitchen cooking"
+    },
+    {
+      "narration": "What comes home is what you eat all week.",
+      "visual": "family cooking"
+    },
+    {
+      "narration": "Follow for one 30-second fix a day.",
+      "visual": "jumping rope",
+      "overlay": {
+        "cta": "Follow for one 30-second fix a day."
+      }
+    }
+  ]
+}

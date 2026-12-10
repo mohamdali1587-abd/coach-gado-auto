@@ -1,0 +1,57 @@
+{
+  "id": "coach-gado-018",
+  "title": "Daily weight is noise. Weekly weight is a trend.",
+  "description": "One day's number moves with salt, sleep and water. Weigh once a week, same day, same time, before breakfast, and add one more measure: waist, photos or how the clothes fit. Track the direction, not the day. Calm, no hype, no promises.",
+  "tags": [
+    "fat loss",
+    "progress tracking",
+    "weight",
+    "habits",
+    "measurement",
+    "fat loss tips",
+    "routine",
+    "calm fitness"
+  ],
+  "hashtags": [
+    "#fatloss",
+    "#progress",
+    "#fitness"
+  ],
+  "scenes": [
+    {
+      "narration": "Daily weight is noise. Weekly weight is a trend.",
+      "visual": "alarm clock",
+      "overlay": {
+        "kicker": "",
+        "headline": "WEEKLY | NOT DAILY"
+      }
+    },
+    {
+      "narration": "Same day, same time, before breakfast, same scale.",
+      "visual": "waking up morning"
+    },
+    {
+      "narration": "One number a week tells you more than seven.",
+      "visual": "calendar planning"
+    },
+    {
+      "narration": "If the month didn't move, change one thing, not everything.",
+      "visual": "home workout"
+    },
+    {
+      "narration": "Waist, photos, how the clothes fit. Pick one more.",
+      "visual": "stretching home"
+    },
+    {
+      "narration": "Track the direction, not the day.",
+      "visual": "walking outdoors"
+    },
+    {
+      "narration": "Follow for one 30-second fix a day.",
+      "visual": "jumping rope",
+      "overlay": {
+        "cta": "Follow for one 30-second fix a day."
+      }
+    }
+  ]
+}

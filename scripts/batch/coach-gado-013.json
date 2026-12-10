@@ -1,0 +1,57 @@
+{
+  "id": "coach-gado-013",
+  "title": "Two strength sessions hold what you already have.",
+  "description": "Muscle is the first thing that leaves when the lifting stops, and it takes two short sessions a week to hold it: push, pull, squat, carry, twenty minutes, bodyweight and a chair. Same two days every week, written down. It is not about lifting more, it is about not losing. Calm, no hype, no promises.",
+  "tags": [
+    "fat loss",
+    "strength training",
+    "home workout",
+    "muscle",
+    "habits",
+    "fat loss tips",
+    "routine",
+    "calm fitness"
+  ],
+  "hashtags": [
+    "#fatloss",
+    "#strength",
+    "#fitness"
+  ],
+  "scenes": [
+    {
+      "narration": "Muscle is the first thing you lose when the lifting stops.",
+      "visual": "home workout",
+      "overlay": {
+        "kicker": "",
+        "headline": "MUSCLE | GOES FIRST"
+      }
+    },
+    {
+      "narration": "Two short strength sessions a week hold it.",
+      "visual": "push up"
+    },
+    {
+      "narration": "Twenty minutes. Push, pull, squat, carry.",
+      "visual": "exercise mat"
+    },
+    {
+      "narration": "Bodyweight is enough. A chair, a wall, the floor.",
+      "visual": "stretching home"
+    },
+    {
+      "narration": "Same two days every week, written down.",
+      "visual": "calendar planning"
+    },
+    {
+      "narration": "It's not about lifting more. It's about not losing.",
+      "visual": "home workout"
+    },
+    {
+      "narration": "Follow for one 30-second fix a day.",
+      "visual": "jumping rope",
+      "overlay": {
+        "cta": "Follow for one 30-second fix a day."
+      }
+    }
+  ]
+}

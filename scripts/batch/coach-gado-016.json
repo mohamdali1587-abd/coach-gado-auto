@@ -1,0 +1,57 @@
+{
+  "id": "coach-gado-016",
+  "title": "Fullness arrives twenty minutes late.",
+  "description": "Your fullness signal takes about twenty minutes to land, so eating fast means finishing before it arrives. Fork down between bites, water with the meal, sitting at the table instead of standing. Slow is not a diet, it is just timing. Calm, no hype, no promises.",
+  "tags": [
+    "fat loss",
+    "eating slowly",
+    "appetite",
+    "habits",
+    "portion size",
+    "fat loss tips",
+    "routine",
+    "calm fitness"
+  ],
+  "hashtags": [
+    "#fatloss",
+    "#habits",
+    "#fitness"
+  ],
+  "scenes": [
+    {
+      "narration": "Your fullness signal arrives twenty minutes late.",
+      "visual": "eating table family",
+      "overlay": {
+        "kicker": "",
+        "headline": "FULLNESS | ARRIVES LATE"
+      }
+    },
+    {
+      "narration": "Eat faster than that and you finish before it lands.",
+      "visual": "eating fast food"
+    },
+    {
+      "narration": "Put the fork down between bites, both hands.",
+      "visual": "family cooking"
+    },
+    {
+      "narration": "Water with the meal, not after it.",
+      "visual": "pouring water"
+    },
+    {
+      "narration": "Sit at the table. Not standing, not walking.",
+      "visual": "kitchen cooking"
+    },
+    {
+      "narration": "Slow is not a diet. It is just timing.",
+      "visual": "healthy food"
+    },
+    {
+      "narration": "Follow for one 30-second fix a day.",
+      "visual": "jumping rope",
+      "overlay": {
+        "cta": "Follow for one 30-second fix a day."
+      }
+    }
+  ]
+}

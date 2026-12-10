@@ -1,0 +1,57 @@
+{
+  "id": "coach-gado-012",
+  "title": "Thirst reads as hunger at three in the afternoon.",
+  "description": "The three o'clock craving is often thirst wearing a costume. A glass of water before the cupboard opens, ten minutes of waiting, and a bottle where you sit instead of in the kitchen. Two extra glasses a day, nothing to buy. Calm, no hype, no promises.",
+  "tags": [
+    "fat loss",
+    "hunger",
+    "water",
+    "habits",
+    "appetite",
+    "fat loss tips",
+    "routine",
+    "calm fitness"
+  ],
+  "hashtags": [
+    "#fatloss",
+    "#habits",
+    "#fitness"
+  ],
+  "scenes": [
+    {
+      "narration": "Thirst and hunger feel the same at three in the afternoon.",
+      "visual": "water bottle",
+      "overlay": {
+        "kicker": "",
+        "headline": "THIRST | READS AS HUNGER"
+      }
+    },
+    {
+      "narration": "Before the cupboard opens, drink a glass of water.",
+      "visual": "pouring water"
+    },
+    {
+      "narration": "Wait ten minutes. Most of those cravings go quiet.",
+      "visual": "fruit bowl"
+    },
+    {
+      "narration": "Keep a bottle where you sit, not in the kitchen.",
+      "visual": "water bottle"
+    },
+    {
+      "narration": "Two more glasses a day. That's the whole change.",
+      "visual": "pouring juice"
+    },
+    {
+      "narration": "Nothing to buy. No powders.",
+      "visual": "healthy food"
+    },
+    {
+      "narration": "Follow for one 30-second fix a day.",
+      "visual": "jumping rope",
+      "overlay": {
+        "cta": "Follow for one 30-second fix a day."
+      }
+    }
+  ]
+}

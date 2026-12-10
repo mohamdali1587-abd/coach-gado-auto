@@ -86,6 +86,8 @@ def main() -> None:
     parser.add_argument("--sample-script", action="store_true",
                         help="use the built-in sample script instead of Gemini (real voice, real footage)")
     parser.add_argument("--orientation", default=None, choices=["portrait", "landscape"])
+    parser.add_argument("--publish-at", default=None,
+                        help="RFC3339 time: upload private and let YouTube release it then")
     parser.add_argument("--force", action="store_true",
                         help="publish even when a video already went out today in Cairo")
     args = parser.parse_args()
@@ -148,7 +150,10 @@ def main() -> None:
         common.log("upload skipped")
     else:
         video = common.VIDEO_9X16 if args.ratio in ("both", "9x16") else common.VIDEO_16X9
-        step("6/6 upload", [python, "upload.py", "--video", str(video), "--privacy", args.privacy])
+        upload_args = [python, "upload.py", "--video", str(video), "--privacy", args.privacy]
+        if args.publish_at:
+            upload_args += ["--publish-at", args.publish_at]
+        step("6/6 upload", upload_args)
 
     common.log("pipeline finished")
     for path in (common.VIDEO_16X9, common.VIDEO_9X16, common.THUMB_PATH):

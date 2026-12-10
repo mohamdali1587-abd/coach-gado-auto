@@ -1,0 +1,57 @@
+{
+  "id": "coach-gado-015",
+  "title": "Seven thousand steps is enough to start.",
+  "description": "Ten thousand is a number from a pedometer advert, not a rule. Seven thousand survives a bad day, and two short walks beat one long walk you skip. Ten minutes after lunch, ten after dinner, the stairs when the lift is right there. Calm, no hype, no promises.",
+  "tags": [
+    "fat loss",
+    "walking",
+    "steps",
+    "habits",
+    "routine",
+    "fat loss tips",
+    "daily movement",
+    "calm fitness"
+  ],
+  "hashtags": [
+    "#fatloss",
+    "#walking",
+    "#fitness"
+  ],
+  "scenes": [
+    {
+      "narration": "You don't need ten thousand steps to start.",
+      "visual": "walking outdoors",
+      "overlay": {
+        "kicker": "",
+        "headline": "7,000 | IS ENOUGH"
+      }
+    },
+    {
+      "narration": "Seven thousand is the number that survives a bad day.",
+      "visual": "walking street"
+    },
+    {
+      "narration": "Two short walks beat one long walk you skip.",
+      "visual": "walking park"
+    },
+    {
+      "narration": "Ten minutes after lunch. Ten after dinner.",
+      "visual": "quiet path park"
+    },
+    {
+      "narration": "Take the stairs when the lift is right there.",
+      "visual": "walking stairs"
+    },
+    {
+      "narration": "Steps you keep beat steps you plan.",
+      "visual": "walking park"
+    },
+    {
+      "narration": "Follow for one 30-second fix a day.",
+      "visual": "jumping rope",
+      "overlay": {
+        "cta": "Follow for one 30-second fix a day."
+      }
+    }
+  ]
+}
