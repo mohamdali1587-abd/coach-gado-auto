@@ -90,6 +90,17 @@
       "youtube_id": "AKhxnuL-FZM",
       "url": "https://youtu.be/AKhxnuL-FZM",
       "privacy": "public"
+    },
+    {
+      "date": "2026-12-10T09:06:25+00:00",
+      "script_id": "coach-gado-010",
+      "slug": "protein-first-bread-last-same-plate",
+      "title": "Protein first. Bread last. Same plate.",
+      "topic": "Protein first. Bread last. Same plate.",
+      "template": "habit",
+      "youtube_id": "lJJZ3OtfoOE",
+      "url": "https://youtu.be/lJJZ3OtfoOE",
+      "privacy": "private"
     }
   ],
   "topics": [
@@ -100,7 +111,8 @@
     "The easiest calories to cut are in your glass",
     "Three short workouts beat one heroic one",
     "You didn't plan that snack. Your kitchen did.",
-    "Friday doesn't undo five days. Saturday does."
+    "Friday doesn't undo five days. Saturday does.",
+    "Protein first. Bread last. Same plate."
   ],
   "templates": [
     "protein",
@@ -110,6 +122,7 @@
     "beginner",
     "habit",
     "myths",
-    "recovery"
+    "recovery",
+    "habit"
   ]
 }
