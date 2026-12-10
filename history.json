@@ -79,6 +79,17 @@
       "youtube_id": "PMlP8aul8IM",
       "url": "https://youtu.be/PMlP8aul8IM",
       "privacy": "public"
+    },
+    {
+      "date": "2026-12-10T06:02:36+00:00",
+      "script_id": "coach-gado-008",
+      "slug": "friday-doesn-t-undo-five-days-saturday-does",
+      "title": "Friday doesn't undo five days. Saturday does.",
+      "topic": "Friday doesn't undo five days. Saturday does.",
+      "template": "recovery",
+      "youtube_id": "AKhxnuL-FZM",
+      "url": "https://youtu.be/AKhxnuL-FZM",
+      "privacy": "public"
     }
   ],
   "topics": [
@@ -88,7 +99,8 @@
     "Short sleep makes you hungrier the next day",
     "The easiest calories to cut are in your glass",
     "Three short workouts beat one heroic one",
-    "You didn't plan that snack. Your kitchen did."
+    "You didn't plan that snack. Your kitchen did.",
+    "Friday doesn't undo five days. Saturday does."
   ],
   "templates": [
     "protein",
@@ -97,6 +109,7 @@
     "mistakes",
     "beginner",
     "habit",
-    "myths"
+    "myths",
+    "recovery"
   ]
 }
