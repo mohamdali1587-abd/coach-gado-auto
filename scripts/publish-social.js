@@ -230,7 +230,7 @@ async function main() {
   const google = await googleToken();
   const cfg = await loadConfig(google);
 
-  if (!cfg.META_PAGE_TOKEN) throw new Error('META_PAGE_TOKEN is missing from the config sheet. Add the Page access token there and rerun.');
+  if (!cfg.META_PAGE_TOKEN && !DRY) throw new Error('META_PAGE_TOKEN is missing from the config sheet. Add the Page access token there and rerun.');
 
   const rows = await sheetGet(google, QUEUE_SHEET_ID, `${QUEUE_TAB}!A1:J300`);
   if (rows.length < 1) { log('the queue is empty'); return; }
@@ -264,7 +264,7 @@ async function main() {
     const due = cairoToUtc(row.date, row.time);
     if (!due) {
       log(`${row.id}: cannot read the date or time (${row.date} ${row.time}); skipped`);
-      await sheetWrite(google, QUEUE_SHEET_ID, [{
+      if (!DRY) await sheetWrite(google, QUEUE_SHEET_ID, [{
         range: `${QUEUE_TAB}!J${row.rowNumber}`,
         values: [[`تعذر قراءة التاريخ أو الوقت. اكتب التاريخ 2026-12-11 والوقت 21:00`]],
       }]);
@@ -273,7 +273,7 @@ async function main() {
     if (due.getTime() > now) { log(`${row.id}: due ${due.toISOString()}, waiting`); continue; }
     if (!/^https:\/\//i.test(row.mediaUrl)) {
       log(`${row.id}: the media link must start with https; skipped`);
-      await sheetWrite(google, QUEUE_SHEET_ID, [{
+      if (!DRY) await sheetWrite(google, QUEUE_SHEET_ID, [{
         range: `${QUEUE_TAB}!J${row.rowNumber}`,
         values: [[`لينك الميديا لازم يكون رابط https عام`]],
       }]);
@@ -283,7 +283,7 @@ async function main() {
     const targets = row.platforms.split(/[,،]/).map(s => s.trim().toLowerCase()).filter(Boolean);
     if (!targets.length) {
       log(`${row.id}: no platform named; skipped`);
-      await sheetWrite(google, QUEUE_SHEET_ID, [{
+      if (!DRY) await sheetWrite(google, QUEUE_SHEET_ID, [{
         range: `${QUEUE_TAB}!J${row.rowNumber}`,
         values: [['اكتب المنصة: instagram أو facebook']],
       }]);
@@ -293,7 +293,7 @@ async function main() {
     log(`${row.id}: publishing to ${targets.join(', ')}`);
 
     // Claim the row before publishing so a crash cannot publish it twice.
-    await sheetWrite(google, QUEUE_SHEET_ID, [{
+    if (!DRY) await sheetWrite(google, QUEUE_SHEET_ID, [{
       range: `${QUEUE_TAB}!H${row.rowNumber}:J${row.rowNumber}`,
       values: [[STATUS_WORKING, '', `بدأ النشر ${new Date().toISOString()}`]],
     }]);
@@ -316,7 +316,7 @@ async function main() {
     }
 
     const resultText = Object.entries(results).map(([k, v]) => `${k}: ${v}`).join(' | ');
-    await sheetWrite(google, QUEUE_SHEET_ID, [{
+    if (!DRY) await sheetWrite(google, QUEUE_SHEET_ID, [{
       range: `${QUEUE_TAB}!H${row.rowNumber}:J${row.rowNumber}`,
       values: [[
         failures.length ? STATUS_FAILED : STATUS_DONE,
