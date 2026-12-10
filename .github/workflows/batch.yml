@@ -28,6 +28,10 @@ on:
         description: "Render only, upload nothing"
         type: boolean
         default: false
+      delete_ids:
+        description: "Optional: comma separated video ids to delete and rebuild first"
+        type: string
+        default: ""
 
 concurrency:
   group: weekly-video
@@ -92,10 +96,21 @@ jobs:
           RATIO: ${{ github.event.inputs.ratio }}
           ONLY: ${{ github.event.inputs.only }}
           DRY_RUN: ${{ github.event.inputs.dry_run }}
+          DELETE_IDS: ${{ github.event.inputs.delete_ids }}
         run: |
           set -euo pipefail
           git config user.name "coach-gado-bot"
           git config user.email "coach-gado-bot@users.noreply.github.com"
+
+          if [ -n "${DELETE_IDS:-}" ]; then
+            echo "== deleting first: $DELETE_IDS"
+            python delete_videos.py --ids "$DELETE_IDS" --forget
+            if ! git diff --quiet -- history.json; then
+              git add history.json
+              git commit -m "batch: forget deleted uploads"
+              git push
+            fi
+          fi
 
           offset=0
           for script in $(ls scripts/batch/*.json | sort); do
@@ -117,6 +132,12 @@ jobs:
               args+=(--publish-at "${release}T08:00:00+02:00" --force)
               echo "== $id -> publishes $release 08:00 Cairo"
             fi
+
+            # every video gets its own media folder: a shared media/ made the
+            # next script reuse the previous video's clips, which shipped the
+            # same footage under nine different scripts
+            export MEDIA_DIR="media/batch-$id"
+            rm -rf "$MEDIA_DIR"
 
             python pipeline.py "${args[@]}"
 
