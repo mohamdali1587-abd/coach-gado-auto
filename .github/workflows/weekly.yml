@@ -105,6 +105,15 @@ jobs:
           fi
           echo "Secrets OK for this run (upload=${DO_UPLOAD:-true})."
 
+      - name: Check the YouTube token
+        # a dead refresh token used to surface only after a full render; this
+        # fails in seconds instead, so a run never builds a video it cannot upload
+        if: ${{ github.event.inputs.upload != 'false' }}
+        env:
+          YOUTUBE_CLIENT_SECRET_B64: ${{ secrets.YOUTUBE_CLIENT_SECRET_B64 }}
+          YOUTUBE_TOKEN_B64: ${{ secrets.YOUTUBE_TOKEN_B64 }}
+        run: python check_token.py
+
       - name: Build and upload
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
