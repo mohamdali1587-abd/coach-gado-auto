@@ -69,7 +69,8 @@ def main() -> None:
             common.log(f"deleted {video_id}")
             deleted.append(video_id)
         except HttpError as error:
-            common.log(f"could not delete {video_id}: {error.status_code} {error.reason}")
+            status = getattr(error, "status_code", None) or getattr(error.resp, "status", "?")
+            common.log(f"could not delete {video_id}: {status} {error.reason}")
             failed.append(video_id)
 
     if args.forget and deleted:
