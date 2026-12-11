@@ -189,6 +189,17 @@
       "youtube_id": "6JAncCfVRZg",
       "url": "https://youtu.be/6JAncCfVRZg",
       "privacy": "private"
+    },
+    {
+      "date": "2026-12-11T08:38:55+00:00",
+      "script_id": "coach-gado-009",
+      "slug": "the-cheapest-ten-minutes-of-your-day",
+      "title": "The cheapest ten minutes of your day",
+      "topic": null,
+      "template": null,
+      "youtube_id": "WcROsa9cqWI",
+      "url": "https://youtu.be/WcROsa9cqWI",
+      "privacy": "public"
     }
   ],
   "topics": [
@@ -216,7 +227,8 @@
     "Seven thousand steps is enough to start.",
     "Fullness arrives twenty minutes late.",
     "Your shopping list is written by your stomach.",
-    "Daily weight is noise. Weekly weight is a trend."
+    "Daily weight is noise. Weekly weight is a trend.",
+    "The cheapest ten minutes of your day"
   ],
   "templates": [
     "protein",
