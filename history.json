@@ -101,6 +101,17 @@
       "youtube_id": "lJJZ3OtfoOE",
       "url": "https://youtu.be/lJJZ3OtfoOE",
       "privacy": "private"
+    },
+    {
+      "date": "2026-12-11T08:30:43+00:00",
+      "script_id": "coach-gado-011",
+      "slug": "short-sleep-makes-hunger-louder",
+      "title": "Short sleep makes hunger louder",
+      "topic": "Short sleep makes hunger louder",
+      "template": "habit",
+      "youtube_id": "r6Bolk9rg1Q",
+      "url": "https://youtu.be/r6Bolk9rg1Q",
+      "privacy": "private"
     }
   ],
   "topics": [
@@ -120,7 +131,8 @@
     "Seven thousand steps is enough to start.",
     "Fullness arrives twenty minutes late.",
     "Your shopping list is written by your stomach.",
-    "Daily weight is noise. Weekly weight is a trend."
+    "Daily weight is noise. Weekly weight is a trend.",
+    "Short sleep makes hunger louder"
   ],
   "templates": [
     "protein",
@@ -139,6 +151,7 @@
     "beginner",
     "recovery",
     "myths",
-    "myths"
+    "myths",
+    "habit"
   ]
 }
