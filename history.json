@@ -123,6 +123,17 @@
       "youtube_id": "Hq0BZ9PLF6g",
       "url": "https://youtu.be/Hq0BZ9PLF6g",
       "privacy": "private"
+    },
+    {
+      "date": "2026-12-11T08:32:31+00:00",
+      "script_id": "coach-gado-013",
+      "slug": "two-strength-sessions-hold-what-you-already-have",
+      "title": "Two strength sessions hold what you already have.",
+      "topic": "Two strength sessions hold what you already have.",
+      "template": "routine",
+      "youtube_id": "qaWuIDqJbio",
+      "url": "https://youtu.be/qaWuIDqJbio",
+      "privacy": "private"
     }
   ],
   "topics": [
@@ -144,7 +155,8 @@
     "Your shopping list is written by your stomach.",
     "Daily weight is noise. Weekly weight is a trend.",
     "Short sleep makes hunger louder",
-    "Thirst reads as hunger at three in the afternoon."
+    "Thirst reads as hunger at three in the afternoon.",
+    "Two strength sessions hold what you already have."
   ],
   "templates": [
     "protein",
@@ -165,6 +177,7 @@
     "myths",
     "myths",
     "habit",
-    "protein"
+    "protein",
+    "routine"
   ]
 }
