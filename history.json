@@ -134,6 +134,17 @@
       "youtube_id": "qaWuIDqJbio",
       "url": "https://youtu.be/qaWuIDqJbio",
       "privacy": "private"
+    },
+    {
+      "date": "2026-12-11T08:33:12+00:00",
+      "script_id": "coach-gado-014",
+      "slug": "serve-the-vegetables-before-the-rice",
+      "title": "Serve the vegetables before the rice.",
+      "topic": "Serve the vegetables before the rice.",
+      "template": "plateau",
+      "youtube_id": "2hdsEy_wHC0",
+      "url": "https://youtu.be/2hdsEy_wHC0",
+      "privacy": "private"
     }
   ],
   "topics": [
@@ -156,7 +167,8 @@
     "Daily weight is noise. Weekly weight is a trend.",
     "Short sleep makes hunger louder",
     "Thirst reads as hunger at three in the afternoon.",
-    "Two strength sessions hold what you already have."
+    "Two strength sessions hold what you already have.",
+    "Serve the vegetables before the rice."
   ],
   "templates": [
     "protein",
@@ -178,6 +190,7 @@
     "myths",
     "habit",
     "protein",
-    "routine"
+    "routine",
+    "plateau"
   ]
 }
