@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>OAuth callback</title>
+<style>body{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;padding:24px;background:#f4efec;color:#1a1a1b;word-break:break-all;line-height:1.6}pre{white-space:pre-wrap}</style>
+</head>
+<body>
+<h1>code</h1>
+<pre id="out">reading…</pre>
+<script>
+const p = new URLSearchParams(location.search);
+document.getElementById('out').textContent = JSON.stringify({
+  code: p.get('code'),
+  state: p.get('state'),
+  error: p.get('error')
+}, null, 1);
+</script>
+</body>
+</html>
