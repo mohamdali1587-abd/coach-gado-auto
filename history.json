@@ -112,6 +112,17 @@
       "youtube_id": "r6Bolk9rg1Q",
       "url": "https://youtu.be/r6Bolk9rg1Q",
       "privacy": "private"
+    },
+    {
+      "date": "2026-12-11T08:31:25+00:00",
+      "script_id": "coach-gado-012",
+      "slug": "thirst-reads-as-hunger-at-three-in-the-afternoon",
+      "title": "Thirst reads as hunger at three in the afternoon.",
+      "topic": "Thirst reads as hunger at three in the afternoon.",
+      "template": "protein",
+      "youtube_id": "Hq0BZ9PLF6g",
+      "url": "https://youtu.be/Hq0BZ9PLF6g",
+      "privacy": "private"
     }
   ],
   "topics": [
@@ -132,7 +143,8 @@
     "Fullness arrives twenty minutes late.",
     "Your shopping list is written by your stomach.",
     "Daily weight is noise. Weekly weight is a trend.",
-    "Short sleep makes hunger louder"
+    "Short sleep makes hunger louder",
+    "Thirst reads as hunger at three in the afternoon."
   ],
   "templates": [
     "protein",
@@ -152,6 +164,7 @@
     "recovery",
     "myths",
     "myths",
-    "habit"
+    "habit",
+    "protein"
   ]
 }
