@@ -156,6 +156,17 @@
       "youtube_id": "hMAd1zQNNPc",
       "url": "https://youtu.be/hMAd1zQNNPc",
       "privacy": "private"
+    },
+    {
+      "date": "2026-12-11T08:35:27+00:00",
+      "script_id": "coach-gado-016",
+      "slug": "fullness-arrives-twenty-minutes-late",
+      "title": "Fullness arrives twenty minutes late.",
+      "topic": "Fullness arrives twenty minutes late.",
+      "template": "beginner",
+      "youtube_id": "8RAJgCuBh6M",
+      "url": "https://youtu.be/8RAJgCuBh6M",
+      "privacy": "private"
     }
   ],
   "topics": [
@@ -180,7 +191,8 @@
     "Thirst reads as hunger at three in the afternoon.",
     "Two strength sessions hold what you already have.",
     "Serve the vegetables before the rice.",
-    "Seven thousand steps is enough to start."
+    "Seven thousand steps is enough to start.",
+    "Fullness arrives twenty minutes late."
   ],
   "templates": [
     "protein",
@@ -204,6 +216,7 @@
     "protein",
     "routine",
     "plateau",
-    "mistakes"
+    "mistakes",
+    "beginner"
   ]
 }
