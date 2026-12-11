@@ -25,7 +25,7 @@ from pathlib import Path
 
 import common
 
-SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+SCOPES = ["https://www.googleapis.com/auth/youtube"]
 DEFAULT_CATEGORY = "26"  # Howto & Style
 RETRYABLE = {500, 502, 503, 504}
 
