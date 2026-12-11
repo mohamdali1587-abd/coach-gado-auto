@@ -166,7 +166,15 @@ jobs:
             if ! git diff --quiet -- history.json; then
               git add history.json
               git commit -m "batch: record $id for $release"
-              git push
+              for attempt in 1 2 3; do
+                if git push; then break; fi
+                echo "push rejected (attempt $attempt), rebasing onto origin/main"
+                git pull --rebase --autostash origin main
+                if [ "$attempt" = "3" ]; then
+                  echo "::error::could not push the history record for $id"
+                  exit 1
+                fi
+              done
             fi
           done
 
