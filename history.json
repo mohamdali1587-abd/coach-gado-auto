@@ -200,6 +200,17 @@
       "youtube_id": "WcROsa9cqWI",
       "url": "https://youtu.be/WcROsa9cqWI",
       "privacy": "public"
+    },
+    {
+      "date": "2026-12-14T08:28:45+00:00",
+      "script_id": "coach-gado-hook-01",
+      "slug": "shop-hungry-and-this-is-what-comes-home",
+      "title": "Shop hungry, and this is what comes home.",
+      "topic": null,
+      "template": null,
+      "youtube_id": "s-L5hQDI9eQ",
+      "url": "https://youtu.be/s-L5hQDI9eQ",
+      "privacy": "private"
     }
   ],
   "topics": [
@@ -228,7 +239,8 @@
     "Fullness arrives twenty minutes late.",
     "Your shopping list is written by your stomach.",
     "Daily weight is noise. Weekly weight is a trend.",
-    "The cheapest ten minutes of your day"
+    "The cheapest ten minutes of your day",
+    "Shop hungry, and this is what comes home."
   ],
   "templates": [
     "protein",

@@ -1,0 +1,83 @@
+{
+  "id": "coach-gado-hook-01",
+  "title": "Shop hungry, and this is what comes home.",
+  "description": "Hunger does the shopping before you reach the aisle. Eat something small before you leave, write the list at the table, and put produce in the cart first. Calm, no hype, no promises.",
+  "tags": [
+    "hungry shopping",
+    "food habits",
+    "fat loss",
+    "fat loss tips",
+    "habits",
+    "routine",
+    "calm fitness",
+    "grocery"
+  ],
+  "hashtags": [
+    "#fatloss",
+    "#foodhabits",
+    "#fitness"
+  ],
+  "hook_test": {
+    "pattern": "evidence in frame",
+    "first_shot": "cola being poured over ice in a glass, no text card on screen",
+    "opening_line": "Shop hungry, and this is what comes home.",
+    "no_scene1_overlay": true,
+    "footage": "assets/clip_library.json only, no new fetches"
+  },
+  "scenes": [
+    {
+      "narration": "Shop hungry, and this is what comes home.",
+      "visual": "drinking soda",
+      "clip": 79908
+    },
+    {
+      "narration": "Hunger picks the snacks before you get a say.",
+      "visual": "eating fast food",
+      "clip": 136431
+    },
+    {
+      "narration": "Eat something small before you leave.",
+      "visual": "healthy food",
+      "overlay": {
+        "number": "01"
+      },
+      "clip": 1019
+    },
+    {
+      "narration": "Write the list at the table, not at the door.",
+      "visual": "calendar planning",
+      "overlay": {
+        "number": "02"
+      },
+      "clip": 2340
+    },
+    {
+      "narration": "Produce first. Middle aisles last.",
+      "visual": "fruit bowl",
+      "overlay": {
+        "number": "03"
+      },
+      "clip": 146013
+    },
+    {
+      "narration": "Same kitchen. Less junk. Same week.",
+      "visual": "fridge vegetables",
+      "clip": 45101
+    },
+    {
+      "narration": "Follow for the next one.",
+      "visual": "jumping rope",
+      "overlay": {
+        "cta": "Follow for the next one"
+      },
+      "clip": 122440
+    }
+  ],
+  "published": {
+    "youtube_id": "s-L5hQDI9eQ",
+    "url": "https://youtu.be/s-L5hQDI9eQ",
+    "publish_at": "2026-12-21T08:00:00+02:00",
+    "uploaded_private_at": "2026-12-14T08:28:41Z",
+    "note": "exact approved render uploaded as a file, not re-rendered"
+  }
+}
