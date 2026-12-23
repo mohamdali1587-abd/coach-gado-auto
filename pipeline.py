@@ -49,19 +49,29 @@ def _cairo_day(when: datetime) -> date:
     return when.astimezone(CHANNEL_TZ).date()
 
 
+def _stamp_day(stamp: str) -> date | None:
+    try:
+        when = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    return _cairo_day(when)
+
+
 def published_today(now: datetime | None = None) -> dict | None:
-    """The video already published today in Cairo, if history.json has one."""
+    """The video already published today in Cairo, if history.json has one.
+
+    A video scheduled with publishAt counts on the day YouTube releases it, not
+    only on the day it was uploaded: a queue script must never land on top of a
+    release that was scheduled weeks earlier. The upload day still counts too,
+    because blocking a run is recoverable and a second video in one day is not.
+    """
     history = common.load_history()
     today = _cairo_day(now or _now())
     for video in reversed(history.get("videos", [])):
-        stamp = str(video.get("date") or "")
-        try:
-            when = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
-        except ValueError:
-            continue
-        if when.tzinfo is None:
-            when = when.replace(tzinfo=timezone.utc)
-        if _cairo_day(when) == today:
+        days = {_stamp_day(video.get(key) or "") for key in ("date", "publish_at")}
+        if today in days:
             return video
     return None
 

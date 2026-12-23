@@ -751,6 +751,34 @@ class OneVideoPerDayTests(unittest.TestCase):
                                return_value=self._history("2026-12-05T15:30:10+00:00")):
             self.assertIsNone(pipeline.published_today(datetime(2026, 12, 6, 6, 35, tzinfo=timezone.utc)))
 
+    @staticmethod
+    def _scheduled(uploaded: str, publish_at: str) -> dict:
+        return {"version": 1,
+                "videos": [{"date": uploaded, "publish_at": publish_at,
+                            "title": "Scheduled", "url": "https://youtu.be/y"}],
+                "topics": [], "templates": []}
+
+    def test_a_scheduled_release_counts_on_the_day_it_goes_live(self):
+        # uploaded on 19 Dec, released by YouTube at 08:00 Cairo on 24 Dec: the
+        # 08:02 run that morning must skip instead of adding a second video.
+        with mock.patch.object(pipeline.common, "load_history",
+                               return_value=self._scheduled("2026-12-19T17:21:00+00:00",
+                                                            "2026-12-24T06:00:00Z")):
+            self.assertIsNotNone(pipeline.published_today(datetime(2026, 12, 24, 6, 2, tzinfo=timezone.utc)))
+
+    def test_a_scheduled_release_does_not_block_an_earlier_day(self):
+        with mock.patch.object(pipeline.common, "load_history",
+                               return_value=self._scheduled("2026-12-19T17:21:00+00:00",
+                                                            "2027-01-03T06:00:00Z")):
+            self.assertIsNone(pipeline.published_today(datetime(2026, 12, 25, 6, 2, tzinfo=timezone.utc)))
+
+    def test_uploading_today_a_video_that_releases_later_still_blocks_today(self):
+        # blocking a run is recoverable; a second video in one day is not
+        with mock.patch.object(pipeline.common, "load_history",
+                               return_value=self._scheduled("2026-12-24T10:00:00+00:00",
+                                                            "2027-01-09T06:00:00Z")):
+            self.assertIsNotNone(pipeline.published_today(datetime(2026, 12, 24, 11, 0, tzinfo=timezone.utc)))
+
     def test_a_publish_after_midnight_cairo_blocks_that_same_cairo_day(self):
         # 00:30 Cairo on Dec 6 counts as Dec 6, so the 08:02 run that morning must skip.
         with mock.patch.object(pipeline.common, "load_history",

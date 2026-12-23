@@ -1,0 +1,209 @@
+{
+ "note": "exact per-video clip ids for 010-018 are not in the repo (fetch_media ran on the runner); all library ids are treated as used",
+ "library_ids_treated_as_used": [
+  31,
+  34,
+  729,
+  1019,
+  1658,
+  2290,
+  2340,
+  3171,
+  7769,
+  11606,
+  15629,
+  19044,
+  23841,
+  23955,
+  26558,
+  30705,
+  35009,
+  38959,
+  39475,
+  42968,
+  44209,
+  45101,
+  47980,
+  51784,
+  66865,
+  79908,
+  122360,
+  122440,
+  127621,
+  128186,
+  129497,
+  133507,
+  136431,
+  146013,
+  152798,
+  157990,
+  170911,
+  172667,
+  172686,
+  177081,
+  185728,
+  191124,
+  203454,
+  213748,
+  217307,
+  231259,
+  292871,
+  293082,
+  293085
+ ],
+ "pinned_in_published_scripts": [
+  79908,
+  136431,
+  1019,
+  2340,
+  146013,
+  45101,
+  122440
+ ],
+ "new_pool": [
+  {
+   "pixabay_id": 149678,
+   "page": "https://pixabay.com/videos/pizza-pepperoni-cheese-149678/",
+   "license": "Pixabay Content License",
+   "subject": "pizza close up"
+  },
+  {
+   "pixabay_id": 149679,
+   "page": "https://pixabay.com/videos/pizza-tomato-sauce-149679/",
+   "license": "Pixabay Content License",
+   "subject": "pizza close up"
+  },
+  {
+   "pixabay_id": 132538,
+   "page": "https://pixabay.com/videos/pizza-slice-cheese-132538/",
+   "license": "Pixabay Content License",
+   "subject": "pizza slice"
+  },
+  {
+   "pixabay_id": 214512,
+   "page": "https://pixabay.com/videos/fries-fried-food-214512/",
+   "license": "Pixabay Content License",
+   "subject": "french fries"
+  },
+  {
+   "pixabay_id": 71119,
+   "page": "https://pixabay.com/videos/fries-deep-frying-71119/",
+   "license": "Pixabay Content License",
+   "subject": "fries frying"
+  },
+  {
+   "pixabay_id": 71127,
+   "page": "https://pixabay.com/videos/fries-paper-bag-71127/",
+   "license": "Pixabay Content License",
+   "subject": "fries bag"
+  },
+  {
+   "pixabay_id": 197658,
+   "page": "https://pixabay.com/videos/clock-roman-197658/",
+   "license": "Pixabay Content License",
+   "subject": "clock"
+  },
+  {
+   "pixabay_id": 207865,
+   "page": "https://pixabay.com/videos/clock-face-207865/",
+   "license": "Pixabay Content License",
+   "subject": "clock"
+  },
+  {
+   "pixabay_id": 45358,
+   "page": "https://pixabay.com/videos/coffee-beans-45358/",
+   "license": "Pixabay Content License",
+   "subject": "coffee beans"
+  },
+  {
+   "pixabay_id": 46989,
+   "page": "https://pixabay.com/videos/espresso-machine-46989/",
+   "license": "Pixabay Content License",
+   "subject": "espresso machine"
+  },
+  {
+   "pixabay_id": 209424,
+   "page": "https://pixabay.com/videos/pour-over-coffee-209424/",
+   "license": "Pixabay Content License",
+   "subject": "pour over coffee"
+  },
+  {
+   "pixabay_id": 270545,
+   "page": "https://pixabay.com/videos/thanksgiving-family-270545/",
+   "license": "Pixabay Content License",
+   "subject": "family dinner"
+  },
+  {
+   "pixabay_id": 386656,
+   "page": "https://pixabay.com/videos/christmas-family-386656/",
+   "license": "Pixabay Content License",
+   "subject": "family dinner"
+  },
+  {
+   "pixabay_id": 246644,
+   "page": "https://pixabay.com/videos/egg-yolk-246644/",
+   "license": "Pixabay Content License",
+   "subject": "fried egg"
+  },
+  {
+   "pixabay_id": 93064,
+   "page": "https://pixabay.com/videos/egg-bacon-skillet-93064/",
+   "license": "Pixabay Content License",
+   "subject": "fried egg pan"
+  },
+  {
+   "pixabay_id": 132941,
+   "page": "https://pixabay.com/videos/man-waking-bed-132941/",
+   "license": "Pixabay Content License",
+   "subject": "man waking in bed"
+  },
+  {
+   "pixabay_id": 37915,
+   "page": "https://pixabay.com/videos/young-man-sleep-37915/",
+   "license": "Pixabay Content License",
+   "subject": "man sleeping"
+  },
+  {
+   "pixabay_id": 199545,
+   "page": "https://pixabay.com/videos/burger-patty-199545/",
+   "license": "Pixabay Content License",
+   "subject": "burger patty"
+  },
+  {
+   "pixabay_id": 200157,
+   "page": "https://pixabay.com/videos/cook-meal-raw-200157/",
+   "license": "Pixabay Content License",
+   "subject": "cooking meal"
+  },
+  {
+   "pixabay_id": 11610,
+   "page": "https://pixabay.com/videos/napa-cabbage-11610/",
+   "license": "Pixabay Content License",
+   "subject": "cabbage"
+  },
+  {
+   "pixabay_id": 75271,
+   "page": "https://pixabay.com/videos/tomato-knife-75271/",
+   "license": "Pixabay Content License",
+   "subject": "tomato knife"
+  },
+  {
+   "pixabay_id": 2339,
+   "page": "https://pixabay.com/videos/lunch-people-2339/",
+   "license": "Pixabay Content License",
+   "subject": "lunch table"
+  },
+  {
+   "pixabay_id": 109413,
+   "page": "https://pixabay.com/videos/woman-jump-rope-109413/",
+   "license": "Pixabay Content License",
+   "subject": "jump rope"
+  },
+  {
+   "pixabay_id": 27539,
+   "page": "https://pixabay.com/videos/runner-bridge-27539/",
+   "license": "Pixabay Content License",
+   "subject": "runner"
+  }
+ ]
+}

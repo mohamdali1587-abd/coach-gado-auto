@@ -142,11 +142,14 @@ def upload(video: Path, body: dict, thumbnail: Path | None) -> dict:
     return response
 
 
-def record_history(script: dict, video_id: str, privacy: str) -> None:
+def record_history(script: dict, video_id: str, privacy: str, publish_at: str | None = None) -> None:
     history = common.load_history()
     history["videos"].append(
         {
             "date": common.utc_now_iso(),
+            # the release time, when the upload is scheduled: pipeline.py counts a
+            # scheduled video on the day YouTube releases it, not the day it was uploaded
+            "publish_at": publish_at,
             "script_id": script.get("id"),
             "slug": common.slugify(script["title"]),
             "title": script["title"],
@@ -191,7 +194,7 @@ def main() -> None:
         return
 
     response = upload(video, body, Path(args.thumbnail) if args.thumbnail else None)
-    record_history(script, response["id"], body["status"]["privacyStatus"])
+    record_history(script, response["id"], body["status"]["privacyStatus"], body["status"].get("publishAt"))
     print(json.dumps({"id": response["id"], "url": f"https://youtu.be/{response['id']}"}))
 
 

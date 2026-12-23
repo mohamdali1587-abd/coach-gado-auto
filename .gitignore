@@ -32,3 +32,7 @@ Thumbs.db
 # local test renders
 demo/
 check/
+
+# --- local build output kept out of the repo ---
+output_videos/
+data/
