@@ -142,7 +142,29 @@ jobs:
           fi
           python pipeline.py "${args[@]}"
 
+      - name: Say what this run produced
+        # a run with an empty queue stops before rendering, and the bare
+        # "no files were found" warning from the artifact step made that look
+        # like a broken upload path; this states the reason on the run page
+        if: always()
+        run: |
+          {
+            echo "### Video artifact"
+            if [ -d output ] && [ -n "$(ls -A output 2>/dev/null)" ]; then
+              echo "Built in output/: the run saves these files as the artifact."
+              echo '```'
+              ls -lh output
+              echo '```'
+            else
+              echo "Nothing was built this run, so there is no video to save."
+              echo "scripts/queue/ holds $(ls scripts/queue/*.json 2>/dev/null | wc -l) script(s)."
+              echo "The pipeline stops before rendering when none of them is still unpublished in history.json (see the build step above for the exact line), or it failed before writing output/."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Keep the output for review
+        # same job as the build, so the files are on the runner's disk here;
+        # output/ and media/ are gitignored but never cleaned before this step
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -151,7 +173,7 @@ jobs:
             output/
             media/manifest.json
           retention-days: 14
-          if-no-files-found: warn
+          if-no-files-found: ignore
 
       - name: Record the video in history.json
         if: success()
