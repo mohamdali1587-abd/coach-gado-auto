@@ -14,7 +14,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 TOKEN = ROOT / 'token.json'
 OUT = ROOT / 'stats' / 'stats-snapshots.csv'
 CHANNEL = 'UC8JyNORncyCLGfxxh8ZAksA'
-BUCKETS = [(24, 22, 30), (72, 64, 86), (168, 158, 182)]  # (bucket hours, min age, max age)
+BUCKETS = [(24, 22, 30), (48, 40, 56), (72, 64, 86), (168, 158, 182)]  # (bucket hours, min age, max age)
 FIELDS = ['captured_at_utc', 'video_id', 'bucket_hours', 'age_hours', 'published_at_utc',
           'views', 'likes', 'comments', 'duration_s', 'privacy', 'title']
 
