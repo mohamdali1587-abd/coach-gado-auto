@@ -448,6 +448,18 @@
       "youtube_id": "ZPcqfURx3hc",
       "url": "https://youtu.be/ZPcqfURx3hc",
       "privacy": "private"
+    },
+    {
+      "date": "2026-12-29T08:45:06+00:00",
+      "publish_at": "2027-01-09T06:00:00Z",
+      "script_id": "coach-gado-044-exercise-glute-bridge",
+      "slug": "the-glute-bridge-mistake-you-push-through-your-toes-and-arch",
+      "title": "The glute bridge mistake: you push through your toes and arch your back.",
+      "topic": null,
+      "template": null,
+      "youtube_id": "S-wM8Wqoppo",
+      "url": "https://youtu.be/S-wM8Wqoppo",
+      "privacy": "private"
     }
   ],
   "topics": [
@@ -502,7 +514,8 @@
     "The chest fly mistake: you bend the elbows and turn it into a press.",
     "The rear delt fly mistake: you shrug the weight up with your traps.",
     "The dead bug mistake: your lower back lifts off the floor.",
-    "The dead bug mistake: your lower back lifts off the floor."
+    "The dead bug mistake: your lower back lifts off the floor.",
+    "The glute bridge mistake: you push through your toes and arch your back."
   ],
   "templates": [
     "protein",
