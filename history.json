@@ -496,6 +496,30 @@
       "youtube_id": "VzXPL22EbGU",
       "url": "https://youtu.be/VzXPL22EbGU",
       "privacy": "private"
+    },
+    {
+      "date": "2026-12-29T09:51:54+00:00",
+      "publish_at": "2027-01-14T06:00:00Z",
+      "script_id": null,
+      "slug": "the-dip-mistake-your-shoulders-roll-forward-and-the-chest-ta",
+      "title": "The dip mistake: your shoulders roll forward and the chest takes the work.",
+      "topic": null,
+      "template": null,
+      "youtube_id": "Sc_b6uVZs9Y",
+      "url": "https://youtu.be/Sc_b6uVZs9Y",
+      "privacy": "private"
+    },
+    {
+      "date": "2026-12-29T10:01:01+00:00",
+      "publish_at": "2027-01-15T06:00:00Z",
+      "script_id": null,
+      "slug": "the-shoulder-press-mistake-you-lean-back-and-turn-it-into-an",
+      "title": "The shoulder press mistake: you lean back and turn it into an incline press.",
+      "topic": null,
+      "template": null,
+      "youtube_id": "EINtoswXx2I",
+      "url": "https://youtu.be/EINtoswXx2I",
+      "privacy": "private"
     }
   ],
   "topics": [
@@ -554,7 +578,9 @@
     "The glute bridge mistake: you push through your toes and arch your back.",
     "The cable row mistake: you lean back and pull with your lower back.",
     "The hip thrust mistake: you finish with your lower back, not your glutes.",
-    "The hammer curl mistake: your elbow drifts forward and the shoulder takes the rep."
+    "The hammer curl mistake: your elbow drifts forward and the shoulder takes the rep.",
+    "The dip mistake: your shoulders roll forward and the chest takes the work.",
+    "The shoulder press mistake: you lean back and turn it into an incline press."
   ],
   "templates": [
     "protein",
