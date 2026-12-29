@@ -484,6 +484,18 @@
       "youtube_id": "THV6v287OMA",
       "url": "https://youtu.be/THV6v287OMA",
       "privacy": "private"
+    },
+    {
+      "date": "2026-12-29T09:35:22+00:00",
+      "publish_at": "2027-01-12T06:00:00Z",
+      "script_id": null,
+      "slug": "the-hammer-curl-mistake-your-elbow-drifts-forward-and-the-sh",
+      "title": "The hammer curl mistake: your elbow drifts forward and the shoulder takes the rep.",
+      "topic": null,
+      "template": null,
+      "youtube_id": "VzXPL22EbGU",
+      "url": "https://youtu.be/VzXPL22EbGU",
+      "privacy": "private"
     }
   ],
   "topics": [
@@ -541,7 +553,8 @@
     "The dead bug mistake: your lower back lifts off the floor.",
     "The glute bridge mistake: you push through your toes and arch your back.",
     "The cable row mistake: you lean back and pull with your lower back.",
-    "The hip thrust mistake: you finish with your lower back, not your glutes."
+    "The hip thrust mistake: you finish with your lower back, not your glutes.",
+    "The hammer curl mistake: your elbow drifts forward and the shoulder takes the rep."
   ],
   "templates": [
     "protein",
