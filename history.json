@@ -472,6 +472,18 @@
       "youtube_id": "WEiYoaJKdXo",
       "url": "https://youtu.be/WEiYoaJKdXo",
       "privacy": "private"
+    },
+    {
+      "date": "2026-12-29T08:59:42+00:00",
+      "publish_at": "2027-01-11T06:00:00Z",
+      "script_id": "coach-gado-034-exercise-hip-thrust",
+      "slug": "the-hip-thrust-mistake-you-finish-with-your-lower-back-not-y",
+      "title": "The hip thrust mistake: you finish with your lower back, not your glutes.",
+      "topic": null,
+      "template": null,
+      "youtube_id": "THV6v287OMA",
+      "url": "https://youtu.be/THV6v287OMA",
+      "privacy": "private"
     }
   ],
   "topics": [
@@ -528,7 +540,8 @@
     "The dead bug mistake: your lower back lifts off the floor.",
     "The dead bug mistake: your lower back lifts off the floor.",
     "The glute bridge mistake: you push through your toes and arch your back.",
-    "The cable row mistake: you lean back and pull with your lower back."
+    "The cable row mistake: you lean back and pull with your lower back.",
+    "The hip thrust mistake: you finish with your lower back, not your glutes."
   ],
   "templates": [
     "protein",
